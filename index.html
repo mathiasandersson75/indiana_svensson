@@ -178,7 +178,7 @@
                                 </p>
                             </div>
                             <button type="button" onclick="openAdventureSetup('part2')" class="adv-btn adv-btn-active w-full py-2.5 text-sm sm:text-base font-extrabold">
-                                ▶ Spela Del 2 (Amazonas)
+                                ▶ Spela Del 2
                             </button>
                         </div>
                     </div>
@@ -187,8 +187,8 @@
                         <button type="button" onclick="showHubLeaderboard()" class="adv-btn px-4 py-2 text-sm font-bold">
                             🏆 Topplista
                         </button>
-                        <button type="button" onclick="toggleAudio()" class="adv-btn px-4 py-2 text-sm font-bold">
-                            🎵 Ljud & Musik
+                        <button id="btnHubAudio" type="button" onclick="toggleAudio()" class="adv-btn px-4 py-2 text-sm font-bold">
+                            🎵 Ljud & Musik: PÅ
                         </button>
                     </div>
                 </div>
@@ -449,7 +449,7 @@
         </div>
 
         <!-- Kontrollpanel & Kommandorad -->
-        <footer class="bg-slate-900 border-t-2 border-slate-700 p-3 sm:p-4">
+        <footer id="gameFooter" class="hidden bg-slate-900 border-t-2 border-slate-700 p-3 sm:p-4">
             <div id="statusLine" class="text-cyan-300 font-semibold text-sm sm:text-base mb-2.5 min-h-[1.5rem] leading-snug">
                 Välj ett äventyr i huvudmenyn ovan för att börja expeditionen!
             </div>
@@ -471,16 +471,9 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                <div class="flex items-center flex-1 bg-slate-950 border-2 border-slate-700 focus-within:border-cyan-400 rounded-xl px-3 py-1.5 transition-colors">
-                    <span class="text-amber-400 font-bold mr-2 text-lg">&gt;</span>
-                    <input id="parserInput" type="text" placeholder="Skriv kommando (t.ex. 'titta på karta', 'gå österut')..."
-                        class="bg-transparent text-slate-100 w-full focus:outline-none text-sm sm:text-base font-medium"
-                        onkeydown="handleParserKey(event)">
-                </div>
-
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-center sm:hidden gap-2">
                 <!-- Touch D-pad för mobil/surfplatta -->
-                <div class="flex items-center gap-1.5 sm:hidden">
+                <div class="flex items-center gap-1.5">
                     <button type="button" onpointerdown="setTouchDir('left', true)" onpointerup="setTouchDir('left', false)" onpointerleave="setTouchDir('left', false)" class="adv-btn px-3.5 py-1.5 font-bold">◀</button>
                     <button type="button" onpointerdown="setTouchDir('up', true)" onpointerup="setTouchDir('up', false)" onpointerleave="setTouchDir('up', false)" class="adv-btn px-3.5 py-1.5 font-bold">▲</button>
                     <button type="button" onpointerdown="setTouchDir('down', true)" onpointerup="setTouchDir('down', false)" onpointerleave="setTouchDir('down', false)" class="adv-btn px-3.5 py-1.5 font-bold">▼</button>
@@ -597,43 +590,53 @@ function toggleAudio() {
     sound.enabled = !sound.enabled;
     const btn = document.getElementById('btnAudio');
     if (btn) btn.textContent = sound.enabled ? '🔊 Ljud: PÅ' : '🔇 Ljud: AV';
-    if (sound.enabled) sound.init();
+    const hubBtn = document.getElementById('btnHubAudio');
+    if (hubBtn) hubBtn.textContent = sound.enabled ? '🎵 Ljud & Musik: PÅ' : '🔇 Ljud & Musik: AV';
+    if (sound.enabled) {
+        sound.init();
+        sound.playTone(523.25, 0.09, 'triangle', 0.06, 0);
+    }
 }
 
-// --- 2. GLOBAL STATE ---
-let selectedTables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// --- 2. GLOBALT SPELTILLSTÅND & HJÄLPFUNKTIONER ---
 let activeRooms = {};
-let activeStationNames = {};
 let activeStationTasks = {};
+let activeStationNames = {};
 
 const gameState = {
     inHub: true,
-    adventure: 'part2', // 'part1' | 'part2'
-    gradeFilter: 'mix',
+    paused: true,
+    adventure: null,
+    gradeFilter: null,
     currentRoom: 'camp',
+    verb: 'walk',
     score: 0,
     solvedCount: 0,
-    totalTasks: 18,
-    startTime: null,
-    paused: true,
-    verb: 'walk',
+    totalTasks: 0,
+    startTime: 0,
     inventory: [],
     selectedItem: null,
     activeStation: null,
     currentTask: null,
-    stationProgress: {},
-    flags: {}
+    flags: {},
+    stationProgress: {}
 };
 
 const player = {
-    x: 92, y: 158, speed: 1.9, dir: 'right', frame: 0,
-    targetX: null, targetY: null, pendingAction: null
+    x: 92,
+    y: 158,
+    dir: 'right',
+    speed: 2.2,
+    frame: 0,
+    targetX: null,
+    targetY: null,
+    pendingAction: null
 };
 
-// --- 3. HJÄLPFUNKTIONER ---
 function randInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
 }
+
 function shuffleArray(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -642,33 +645,39 @@ function shuffleArray(arr) {
     }
     return copy;
 }
-function makeMultOptions(correct, a, b) {
+
+function makeMultOptions(correct, a = 1, b = 1) {
     const set = new Set([correct]);
-    const candidates = [correct + a, correct - a, correct + b, correct - b, correct + 10, correct - 10, correct + 1, correct - 1, a + b];
-    for (const c of shuffleArray(candidates)) {
-        if (c > 0 && c !== correct) set.add(c);
-        if (set.size === 4) break;
+    const offsets = [a, -a, b, -b, 1, -1, 2, -2, 10, -10];
+    let guard = 0;
+    while (set.size < 4 && guard < 40) {
+        const delta = offsets[randInt(0, offsets.length - 1)];
+        const candidate = correct + delta;
+        if (candidate > 0) set.add(candidate);
+        guard++;
     }
-    let step = 2;
-    while (set.size < 4) { set.add(correct + step); step += 2; }
-    return shuffleArray(Array.from(set)).map(String);
+    while (set.size < 4) {
+        set.add(correct + set.size * 3);
+    }
+    return shuffleArray(Array.from(set).map(String));
 }
 
-// --- 4. TABELLVÄLJARE FÖR DEL 2 ---
+let selectedTables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
 function renderTableChips() {
     const grid = document.getElementById('tableChipsGrid');
+    const hint = document.getElementById('selectedTablesHint');
     if (!grid) return;
     grid.innerHTML = '';
     for (let t = 1; t <= 10; t++) {
+        const isActive = selectedTables.includes(t);
         const btn = document.createElement('button');
         btn.type = 'button';
-        const isActive = selectedTables.includes(t);
-        btn.className = `table-chip rounded-lg py-2 font-extrabold text-sm sm:text-base cursor-pointer ${isActive ? 'table-chip-active' : ''}`;
-        btn.textContent = `${t}×`;
+        btn.className = `table-chip ${isActive ? 'table-chip-active' : ''} py-2 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer`;
+        btn.textContent = `${t}:an`;
         btn.onclick = () => toggleTableSelection(t);
         grid.appendChild(btn);
     }
-    const hint = document.getElementById('selectedTablesHint');
     if (hint) {
         const sorted = [...selectedTables].sort((a, b) => a - b);
         hint.textContent = sorted.length === 10
@@ -973,6 +982,62 @@ function buildPart1Tasks(gradeChoice) {
         }
     };
 
+    // Hjälpfunktion för att generera färska, slumpmässiga uppgifter per årskurs (Alfa/Beta/Gamma)
+    // så att eleven möter nya tal varje gång spelet startas om.
+    function generateDynamicPart1Task(grade, stId) {
+        if (grade === 4) {
+            if (stId === 'camp_map') {
+                const a = randInt(120, 680), b = randInt(110, 490), sum = a + b;
+                return { grade: 'Åk 4 • Alfa (Slumpad huvudräkning)', story: 'Du räknar ihop stegen på expeditionens karta.', q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 20), answer: String(sum), hint: `Lägg ihop hundratal, tiotal och ental var för sig.` };
+            }
+            if (stId === 'river_bridge') {
+                const m = randInt(2, 9), dm = randInt(1, 9), cm = m * 100 + dm * 10;
+                return { grade: 'Åk 4 • Alfa (Slumpad längd)', story: 'Du mäter en ny planka till hängbron.', q: `Hur många cm är ${m} meter och ${dm} decimeter?`, options: [cm, cm - 10, m * 10 + dm, cm + 100].map(v => `${v} cm`), answer: `${cm} cm`, hint: '1 m = 100 cm och 1 dm = 10 cm.' };
+            }
+            if (stId === 'sundial') {
+                const h = randInt(1, 4), min = randInt(10, 50), tot = h * 60 + min;
+                return { grade: 'Åk 4 • Alfa (Slumpad tid)', story: 'Solurets skugga mäter vandringens tid.', q: `Hur många minuter är ${h} timmar och ${min} minuter?`, options: makeMultOptions(tot, 10, 60).map(v => `${v} min`), answer: `${tot} min`, hint: `1 timme = 60 min. ${h} · 60 + ${min} = ${tot}.` };
+            }
+            if (stId === 'hall_tablet') {
+                const s1 = randInt(4, 12), s2 = randInt(3, 9), omkr = 2 * (s1 + s2);
+                return { grade: 'Åk 4 • Alfa (Slumpad omkrets)', story: 'En stenplatta lyser på golvet i förhallen.', q: `En rektangel har sidorna ${s1} m och ${s2} m. Vad är omkretsen?`, options: [omkr, s1 * s2, s1 + s2, omkr + 4].map(v => `${v} m`), answer: `${omkr} m`, hint: `Omkrets = ${s1} + ${s2} + ${s1} + ${s2}.` };
+            }
+            const x = randInt(3, 9), y = randInt(3, 9), prod = x * y;
+            return { grade: 'Åk 4 • Alfa (Slumpad multiplikation)', story: 'En gammal inskription lyser på väggen.', q: `Vad är ${x} · ${y}?`, options: makeMultOptions(prod, x, y), answer: String(prod), hint: `${x} grupper av ${y} blir ${prod}.` };
+        }
+        if (grade === 5) {
+            if (stId === 'river_bridge') {
+                const cm = randInt(3, 9), skala = [100, 200, 500][randInt(0, 2)], m = (cm * skala) / 100;
+                return { grade: 'Åk 5 • Beta (Slumpad skala)', story: 'Du mäter bron på en ny ritning.', q: `I skala 1:${skala} är bron ${cm} cm på kartan. Hur lång är den i verkligheten?`, options: [m, m * 10, m / 2, m + 5].map(v => `${v} m`), answer: `${m} m`, hint: `${cm} · ${skala} cm = ${cm * skala} cm = ${m} m.` };
+            }
+            if (stId === 'hall_tablet') {
+                const b = randInt(2, 6) * 2, h = randInt(3, 9), area = (b * h) / 2;
+                return { grade: 'Åk 5 • Beta (Slumpad triangelarea)', story: 'En gyllene triangel pryder väggen.', q: `En triangel har basen ${b} cm och höjden ${h} cm. Vad är arean?`, options: [area, b * h, b + h, area + b].map(v => `${v} cm²`), answer: `${area} cm²`, hint: `Area = (${b} · ${h}) / 2 = ${area} cm².` };
+            }
+            if (stId === 'scale_altar') {
+                const g = randInt(11, 39) * 50, kg = (g / 1000).toString().replace('.', ',');
+                return { grade: 'Åk 5 • Beta (Slumpad vikt)', story: 'Balansvågen visar vikten på en guldtacka.', q: `Hur många kilogram (kg) är ${g} gram?`, options: [kg, (g / 100).toString().replace('.', ','), (g / 10000).toString().replace('.', ','), ((g + 100) / 1000).toString().replace('.', ',')].map(v => `${v} kg`), answer: `${kg} kg`, hint: 'Dela gram med 1 000 för att få kilogram.' };
+            }
+            const a = randInt(1, 9) / 10, b = randInt(1, 9) / 10, sum = Math.round((a + b) * 10) / 10;
+            return { grade: 'Åk 5 • Beta (Slumpade decimaltal)', story: 'Du mäter två kristaller i templet.', q: `Vad är ${a.toString().replace('.', ',')} + ${b.toString().replace('.', ',')}?`, options: [sum, sum + 0.1, Math.max(0.1, sum - 0.1), sum + 1].map(v => v.toFixed(1).replace('.', ',')), answer: sum.toFixed(1).replace('.', ','), hint: 'Lägg ihop tiondelarna.' };
+        }
+        // Åk 6 • Gamma
+        if (stId === 'hall_tablet') {
+            const x = randInt(2, 8), a = randInt(2, 5), b = randInt(1, 9), val = a * x + b;
+            return { grade: 'Åk 6 • Gamma (Slumpat uttryck)', story: 'En algebraisk kod glöder på stentavlan.', q: `Vad blir värdet av ${a}x + ${b} om x = ${x}?`, options: makeMultOptions(val, a, x), answer: String(val), hint: `${a} · ${x} + ${b} = ${a * x} + ${b} = ${val}.` };
+        }
+        if (stId === 'scale_altar') {
+            const x = randInt(3, 12), a = randInt(2, 4), b = randInt(2, 9), rhs = a * x + b;
+            return { grade: 'Åk 6 • Gamma (Slumpad ekvation)', story: 'Vågen kräver att du löser ekvationen.', q: `Lös ekvationen: ${a}x + ${b} = ${rhs}`, options: [x, x + 2, Math.max(1, x - 2), x + a].map(v => `x = ${v}`), answer: `x = ${x}`, hint: `Ta bort ${b} från båda sidor: ${a}x = ${rhs - b}.` };
+        }
+        if (stId === 'sundial') {
+            const v1 = randInt(30, 75), v2 = randInt(30, 75), v3 = 180 - v1 - v2;
+            return { grade: 'Åk 6 • Gamma (Slumpad vinkelsumma)', story: 'Solurets skugga bildar en triangel.', q: `Två vinklar i en triangel är ${v1}° och ${v2}°. Hur stor är den tredje vinkeln?`, options: [v3, v3 + 10, Math.max(5, v3 - 10), 180 - v1].map(v => `${v}°`), answer: `${v3}°`, hint: `Vinkelsumman i en triangel är 180°: 180° - (${v1}° + ${v2}°).` };
+        }
+        const pct = [10, 20, 25, 50][randInt(0, 3)], base = randInt(2, 8) * 100, ans = (pct * base) / 100;
+        return { grade: 'Åk 6 • Gamma (Slumpad procent)', story: 'En del av skatten är märkt med procent.', q: `Vad är ${pct} % av ${base}?`, options: makeMultOptions(ans, 10, pct), answer: String(ans), hint: `10 % av ${base} är ${base / 10}.` };
+    }
+
     const stationIds = [
         'camp_map', 'river_bridge', 'sundial', 'hall_tablet',
         'telescope', 'scale_altar', 'crypt_sarcophagus', 'sphinx_pedestal'
@@ -980,6 +1045,10 @@ function buildPart1Tasks(gradeChoice) {
     const tasks = {};
     stationIds.forEach(stId => {
         let pool = [];
+        const pickedGrade = (gradeChoice === 4 || gradeChoice === 5 || gradeChoice === 6)
+            ? gradeChoice
+            : [4, 5, 6][randInt(0, 2)];
+
         if (gradeChoice === 4 || gradeChoice === 5 || gradeChoice === 6) {
             pool = [...LINJAL_TASK_BANKS[gradeChoice][stId]];
         } else {
@@ -989,7 +1058,13 @@ function buildPart1Tasks(gradeChoice) {
                 ...LINJAL_TASK_BANKS[6][stId]
             ];
         }
-        tasks[stId] = shuffleArray(pool).slice(0, 5).map(t => ({
+
+        // Blanda banken och byt ut 2 av de 5 uppgifterna mot helt nyskapade, slumpade tal
+        const chosen = shuffleArray(pool).slice(0, 3);
+        const dyn1 = generateDynamicPart1Task(pickedGrade, stId);
+        const dyn2 = generateDynamicPart1Task(pickedGrade, stId);
+
+        tasks[stId] = shuffleArray([...chosen, dyn1, dyn2]).map(t => ({
             ...t,
             options: shuffleArray(t.options)
         }));
@@ -1383,6 +1458,7 @@ function returnToHub() {
     });
     document.getElementById('hubScreen').classList.remove('hidden');
     document.getElementById('btnBackToHub').classList.add('hidden');
+    document.getElementById('gameFooter').classList.add('hidden');
     document.getElementById('roomTitleDisplay').textContent = 'Indiana Svensson – Matteäventyrssamlingen';
     setStatus('Välj ett äventyr i huvudmenyn för att börja expeditionen!');
 }
@@ -1428,8 +1504,8 @@ function startPart1(gradeChoice) {
 
     document.getElementById('setupPart1Modal').classList.add('hidden');
     document.getElementById('btnBackToHub').classList.remove('hidden');
-    const gradeText = gradeChoice === 'mix' ? 'Blandad Åk 4–6' : `Årskurs ${gradeChoice}`;
-    setStatus(`Del 1 startad (${gradeText})! Prata med Professor Andersson eller granska kartbordet.`);
+    document.getElementById('gameFooter').classList.remove('hidden');
+    setStatus('Prata med Professor Andersson eller granska kartbordet.');
     updateHUD();
 }
 
@@ -1459,6 +1535,7 @@ function startPart2() {
 
     document.getElementById('setupPart2Modal').classList.add('hidden');
     document.getElementById('btnBackToHub').classList.remove('hidden');
+    document.getElementById('gameFooter').classList.remove('hidden');
     setStatus('Välkommen till Amazonas! Prata med Professor Andersson och ta utrustningen ur lådan.');
     updateHUD();
 }
