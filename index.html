@@ -316,7 +316,7 @@
                         <span id="quizTimerText" class="font-mono font-extrabold text-rose-700 bg-rose-100 px-3 py-0.5 rounded-full border border-rose-300">75 s</span>
                     </div>
                     <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-3 border border-slate-300">
-                        <div id="quizTimerBar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%"></div>
+                        <div id="quizTimerBar" class="h-full bg-emerald-500 transition-all duration-100" style="width: 100%"></div>
                     </div>
                     <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-600 mb-3">
                         <span id="quizProgressText">Fråga 1 / 15</span>
@@ -573,16 +573,425 @@ class RetroSound {
         ].forEach(m => this.playTone(m.f, m.d, 'square', 0.07, m.t));
     }
     startAdventureMusic() {
-        if (this.musicTimer) clearInterval(this.musicTimer);
-        const bassline = [146.83, 146.83, 174.61, 196.00, 220.00, 196.00, 174.61, 130.81];
-        let step = 0;
-        this.musicTimer = setInterval(() => {
-            if (!this.enabled || gameState.paused || gameState.inHub) return;
-            this.playTone(bassline[step % bassline.length], 0.16, 'triangle', 0.018);
-            step++;
-        }, 420);
+        if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+        C64AdventureMusic.stop();
+        if (this.enabled) {
+            C64AdventureMusic.start();
+        }
     }
 }
+
+const C64AdventureMusic = {
+    ctx: null,
+    masterGain: null,
+    timerId: null,
+    isPlaying: false,
+    currentStep: 0,
+    bpm: 120,
+    volume: 0.22,
+    onStepCallback: null,
+
+    // Frekvenstabell (Hz) för alla toner som används i låten
+    NOTES: {
+        'C2': 65.41, 'D2': 73.42, 'E2': 82.41, 'F2': 87.31, 'G2': 98.00, 'A2': 110.00, 'Bb2': 116.54, 'B2': 123.47,
+        'C3': 130.81, 'C#3': 138.59, 'D3': 146.83, 'Eb3': 155.56, 'E3': 164.81, 'F3': 174.61, 'F#3': 185.00, 'G3': 196.00, 'G#3': 207.65, 'A3': 220.00, 'Bb3': 233.08, 'B3': 246.94,
+        'C4': 261.63, 'C#4': 277.18, 'D4': 293.66, 'Eb4': 311.13, 'E4': 329.63, 'F4': 349.23, 'F#4': 369.99, 'G4': 392.00, 'G#4': 415.30, 'A4': 440.00, 'Bb4': 466.16, 'B4': 493.88,
+        'C5': 523.25, 'C#5': 554.37, 'D5': 587.33, 'Eb5': 622.25, 'E5': 659.25, 'F5': 698.46, 'F#5': 739.99, 'G5': 783.99, 'A5': 880.00
+    },
+
+    // 384 steg = 24 takter i 4/4-takt (16 steg per takt, 6 sektioner)
+    leadPattern: [
+        // --- DEL A: Mystisk & smygande äventyrsmarsch (0-63) ---
+        'D4', null, 'F4', 'G4', 'A4', null, null, null,
+        'D4', null, 'E4', 'F4', 'G4', null, null, null,
+        'Bb4', null, null, 'A4', 'G4', null, 'F4', null,
+        'E4', null, null, 'D4', 'E4', null, null, null,
+        'D4', null, 'F4', 'G4', 'A4', null, 'D5', null,
+        'C5', null, null, 'A4', 'G4', null, null, null,
+        'F4', null, 'G4', 'A4', 'G4', null, 'F4', null,
+        'E4', null, null, null, null, null, null, null,
+
+        // --- DEL B: Heroisk Indiana Jones-fanfar (64-127) ---
+        'C5', null, null, 'D5', 'F5', null, null, null,
+        'C5', null, null, 'D5', 'E5', null, 'F5', null,
+        'G5', null, null, 'F5', 'E5', null, 'D5', null,
+        'C5', null, 'D5', 'E5', 'D5', null, null, null,
+        'F5', null, null, 'E5', 'D5', null, 'C5', null,
+        'D5', null, 'F5', null, 'A5', null, null, null,
+        'G5', null, 'F5', 'E5', 'D5', null, 'C#4', null,
+        'D4', null, null, null, null, null, null, null,
+
+        // --- DEL C: Tempelexpedition / Spänningsdel (128-191) ---
+        'A4', null, 'G4', 'F4', 'E4', null, 'D4', null,
+        'F4', null, 'G4', 'A4', 'Bb4', null, null, null,
+        'A4', null, 'G4', 'F4', 'E4', null, 'F4', null,
+        'G4', null, null, 'E4', 'A4', null, null, null,
+        'D5', null, 'C5', 'Bb4', 'A4', null, 'G4', null,
+        'F4', null, 'G4', 'A4', 'Bb4', null, 'C5', null,
+        'D5', null, 'A4', null, 'G4', null, 'F4', null,
+        'E4', null, null, null, null, null, null, null,
+
+        // --- DEL D: Dramatisk brygga mot klimax (192-255) ---
+        'D4', null, 'E4', 'F4', 'G4', null, 'A4', null,
+        'Bb4', null, 'A4', 'G4', 'F4', null, null, null,
+        'E4', null, 'F4', 'G4', 'A4', null, 'Bb4', null,
+        'C5', null, 'Bb4', 'A4', 'G4', null, null, null,
+        'F4', null, 'A4', 'C5', 'D5', null, 'F5', null,
+        'E5', null, 'D5', 'C5', 'Bb4', null, 'A4', null,
+        'G4', null, 'A4', 'Bb4', 'C5', null, 'D5', null,
+        'E5', null, null, null, 'A4', null, null, null,
+
+        // --- DEL E: Storslagen Indiana Jones-reprise (256-319) ---
+        'C5', null, null, 'D5', 'F5', null, null, null,
+        'C5', null, null, 'D5', 'E5', null, 'F5', null,
+        'A5', null, null, 'G5', 'F5', null, 'E5', null,
+        'D5', null, 'E5', 'F5', 'G5', null, null, null,
+        'F5', null, null, 'G5', 'A5', null, null, null,
+        'G5', null, 'F5', 'E5', 'D5', null, 'C5', null,
+        'Bb4', null, 'C5', 'D5', 'E5', null, 'F5', null,
+        'G5', null, null, null, 'A5', null, null, null,
+
+        // --- DEL F: Triumferande marsch-final (320-383) ---
+        'A5', null, 'G5', 'F5', 'D5', null, null, null,
+        'F5', null, 'E5', 'D5', 'C5', null, null, null,
+        'Bb4', null, 'D5', 'F5', 'E5', null, 'D5', null,
+        'C5', null, 'A4', 'G4', 'A4', null, null, null,
+        'D5', null, 'E5', 'F5', 'G5', null, 'A5', null,
+        'G5', null, 'F5', 'E5', 'D5', null, 'A4', null,
+        'G4', null, 'F4', 'E4', 'D4', null, 'C#4', null,
+        'D4', null, null, null, null, null, null, null
+    ],
+
+    // Spännande, pulserande ackord-arpeggion (384 steg)
+    arpPattern: [
+        // --- DEL A (0-63) ---
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'D3', 'F3', 'A3', 'D4', 'G3', 'B3', 'D4', 'G4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'Bb2', 'D3', 'F3', 'Bb3',
+        'A2', 'C#3', 'E3', 'A3', 'A2', 'C#3', 'E3', 'A3',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'C3', 'E3', 'G3', 'C4', 'C3', 'E3', 'G3', 'C4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'A2', 'C#3', 'E3', 'A3',
+        'A2', 'C#3', 'E3', 'A3', 'A2', 'E3', 'A3', 'C#4',
+
+        // --- DEL B (64-127) ---
+        'F3', 'A3', 'C4', 'F4', 'F3', 'A3', 'C4', 'F4',
+        'F3', 'A3', 'C4', 'F4', 'C3', 'E3', 'G3', 'C4',
+        'C3', 'E3', 'G3', 'C4', 'C3', 'E3', 'G3', 'C4',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'F3', 'A3', 'C4', 'F4',
+        'D3', 'F3', 'A3', 'D4', 'F3', 'A3', 'C4', 'F4',
+        'G3', 'Bb3', 'D4', 'G4', 'A2', 'C#3', 'E3', 'A3',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+
+        // --- DEL C (128-191) ---
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'Bb2', 'D3', 'F3', 'Bb3',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'A2', 'C#3', 'E3', 'A3', 'A2', 'C#3', 'E3', 'A3',
+        'D3', 'F3', 'A3', 'D4', 'G3', 'Bb3', 'D4', 'G4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'C3', 'E3', 'G3', 'C4',
+        'D3', 'F3', 'A3', 'D4', 'G3', 'Bb3', 'D4', 'G4',
+        'A2', 'C#3', 'E3', 'A3', 'A2', 'E3', 'A3', 'C#4',
+
+        // --- DEL D (192-255) ---
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'Bb2', 'D3', 'F3', 'Bb3',
+        'C3', 'E3', 'G3', 'C4', 'C3', 'E3', 'G3', 'C4',
+        'F3', 'A3', 'C4', 'F4', 'C3', 'E3', 'G3', 'C4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'Bb2', 'D3', 'F3', 'Bb3',
+        'F3', 'A3', 'C4', 'F4', 'F3', 'A3', 'C4', 'F4',
+        'G3', 'Bb3', 'D4', 'G4', 'G3', 'Bb3', 'D4', 'G4',
+        'A2', 'C#3', 'E3', 'A3', 'A2', 'C#3', 'E3', 'A3',
+
+        // --- DEL E (256-319) ---
+        'F3', 'A3', 'C4', 'F4', 'F3', 'A3', 'C4', 'F4',
+        'F3', 'A3', 'C4', 'F4', 'C3', 'E3', 'G3', 'C4',
+        'C3', 'E3', 'G3', 'C4', 'C3', 'E3', 'G3', 'C4',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'F3', 'A3', 'C4', 'F4',
+        'C3', 'E3', 'G3', 'C4', 'D3', 'F3', 'A3', 'D4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'F3', 'A3', 'C4', 'F4',
+        'C3', 'E3', 'G3', 'C4', 'A2', 'C#3', 'E3', 'A3',
+
+        // --- DEL F (320-383) ---
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'F3', 'A3', 'C4', 'F4', 'F3', 'A3', 'C4', 'F4',
+        'Bb2', 'D3', 'F3', 'Bb3', 'C3', 'E3', 'G3', 'C4',
+        'F3', 'A3', 'C4', 'F4', 'A2', 'C#3', 'E3', 'A3',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4',
+        'G3', 'Bb3', 'D4', 'G4', 'D3', 'F3', 'A3', 'D4',
+        'G3', 'Bb3', 'D4', 'G4', 'A2', 'C#3', 'E3', 'A3',
+        'D3', 'F3', 'A3', 'D4', 'D3', 'F3', 'A3', 'D4'
+    ],
+
+    // Tung, marscherande äventyrsbas (384 steg)
+    bassPattern: [
+        // --- DEL A (0-63) ---
+        'D2', null, 'D2', null, 'A2', null, 'D2', null,
+        'D2', null, 'D2', null, 'G2', null, 'D2', null,
+        'Bb2', null, 'Bb2', null, 'F2', null, 'Bb2', null,
+        'A2', null, 'A2', null, 'E2', null, 'A2', null,
+        'D2', null, 'D2', null, 'A2', null, 'D2', null,
+        'C2', null, 'C2', null, 'G2', null, 'C2', null,
+        'Bb2', null, 'F2', null, 'A2', null, 'E2', null,
+        'A2', null, 'E2', null, 'A2', null, 'A2', 'A2',
+
+        // --- DEL B (64-127) ---
+        'F2', null, 'F2', 'F2', 'C2', null, 'F2', null,
+        'F2', null, 'C2', null, 'C2', null, 'G2', null,
+        'C2', null, 'C2', 'C2', 'G2', null, 'C2', null,
+        'D2', null, 'A2', null, 'D2', null, 'D2', null,
+        'Bb2', null, 'F2', null, 'F2', null, 'C2', null,
+        'D2', null, 'A2', null, 'F2', null, 'C2', null,
+        'G2', null, 'D2', null, 'A2', null, 'E2', null,
+        'D2', null, 'A2', null, 'D2', 'A2', 'D2', null,
+
+        // --- DEL C (128-191) ---
+        'D2', 'D2', 'A2', null, 'D2', null, 'A2', null,
+        'Bb2', 'Bb2', 'F2', null, 'Bb2', null, 'F2', null,
+        'D2', 'D2', 'A2', null, 'D2', null, 'A2', null,
+        'A2', 'A2', 'E2', null, 'A2', null, 'E2', 'E2',
+        'D2', null, 'A2', null, 'G2', null, 'D2', null,
+        'Bb2', null, 'F2', null, 'C2', null, 'G2', null,
+        'D2', null, 'A2', null, 'G2', null, 'D2', null,
+        'A2', null, 'E2', null, 'A2', 'A2', 'E2', null,
+
+        // --- DEL D (192-255) ---
+        'D2', null, 'D2', null, 'A2', null, 'D2', null,
+        'Bb2', null, 'Bb2', null, 'F2', null, 'Bb2', null,
+        'C2', null, 'C2', null, 'G2', null, 'C2', null,
+        'F2', null, 'F2', null, 'C2', null, 'G2', null,
+        'Bb2', null, 'F2', null, 'Bb2', null, 'F2', null,
+        'F2', null, 'C2', null, 'F2', null, 'C2', null,
+        'G2', null, 'D2', null, 'G2', null, 'D2', null,
+        'A2', null, 'E2', null, 'A2', 'E2', 'A2', null,
+
+        // --- DEL E (256-319) ---
+        'F2', null, 'F2', 'F2', 'C2', null, 'F2', null,
+        'F2', null, 'C2', null, 'C2', null, 'G2', null,
+        'C2', null, 'C2', 'C2', 'G2', null, 'C2', null,
+        'D2', null, 'A2', null, 'D2', null, 'D2', null,
+        'Bb2', null, 'F2', null, 'F2', null, 'C2', null,
+        'C2', null, 'G2', null, 'D2', null, 'A2', null,
+        'Bb2', null, 'F2', null, 'F2', null, 'C2', null,
+        'C2', null, 'G2', null, 'A2', null, 'E2', null,
+
+        // --- DEL F (320-383) ---
+        'D2', null, 'D2', null, 'A2', null, 'D2', null,
+        'F2', null, 'F2', null, 'C2', null, 'F2', null,
+        'Bb2', null, 'F2', null, 'C2', null, 'G2', null,
+        'F2', null, 'C2', null, 'A2', null, 'E2', null,
+        'D2', null, 'D2', 'D2', 'A2', null, 'D2', null,
+        'G2', null, 'D2', null, 'D2', null, 'A2', null,
+        'G2', null, 'D2', null, 'A2', null, 'E2', null,
+        'D2', null, 'A2', null, 'D2', 'A2', 'D2', null
+    ],
+
+    // Klassisk Indiana Jones-marschvirvel (384 steg)
+    drumPattern: [
+        // --- DEL A (0-63) ---
+        'K', null, 'S', 'S', 'K', 'H', 'S', null,
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', null,
+        'K', 'S', 'S', 'H', 'K', 'S', 'S', 'S',
+        'K', null, 'S', 'S', 'K', 'H', 'S', null,
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'K', 'S', 'H',
+
+        // --- DEL B (64-127) ---
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'S', 'K', 'S',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'K', 'S', 'H',
+
+        // --- DEL C (128-191) ---
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'H',
+        'K', 'S', 'K', 'S', 'K', 'S', 'S', 'S',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'S',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'S',
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'S', 'S', 'S',
+
+        // --- DEL D (192-255) ---
+        'K', null, 'S', 'S', 'K', 'H', 'S', null,
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', null,
+        'K', 'S', 'S', 'H', 'K', 'S', 'S', 'S',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'K', 'S', 'H',
+
+        // --- DEL E (256-319) ---
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'S', 'K', 'S',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', null, 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'S', 'S', 'S', 'K', 'K', 'S', 'H',
+
+        // --- DEL F (320-383) ---
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'H',
+        'K', 'S', 'K', 'S', 'K', 'S', 'S', 'S',
+        'K', 'H', 'S', 'S', 'K', 'H', 'S', 'H',
+        'K', 'H', 'S', 'S', 'K', 'S', 'K', 'S',
+        'K', 'H', 'S', 'H', 'K', 'H', 'S', 'S',
+        'K', 'S', 'S', 'S', 'K', 'K', 'S', 'H'
+    ],
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.volume;
+            this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+    },
+
+    setVolume(val) {
+        this.volume = Math.max(0, Math.min(1, val));
+        if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+        }
+    },
+
+    playTone(note, type, duration, gainLevel, detune = 0) {
+        if (!this.ctx || !note) return;
+        const freq = this.NOTES[note];
+        if (!freq) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (detune) {
+            osc.detune.setValueAtTime(detune, now);
+        }
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainLevel, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    },
+
+    playAmigaLead(note, duration, gainLevel) {
+        this.playTone(note, 'sawtooth', duration, gainLevel * 0.7, -12);
+        this.playTone(note, 'square', duration * 0.92, gainLevel * 0.55, 12);
+    },
+
+    playDrum(type) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        if (type === 'K') {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.12);
+            gain.gain.setValueAtTime(0.45, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        } else if (type === 'S' || type === 'H') {
+            const duration = type === 'S' ? 0.11 : 0.04;
+            const bufferSize = this.ctx.sampleRate * duration;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = type === 'S' ? 'bandpass' : 'highpass';
+            filter.frequency.value = type === 'S' ? 1200 : 5000;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(type === 'S' ? 0.25 : 0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+            noise.start(now);
+        }
+    },
+
+    tick() {
+        if (!this.isPlaying || !sound.enabled || gameState.paused || gameState.inHub) return;
+
+        const stepDuration = 60 / this.bpm / 4; // 16-delsnot
+        const step = this.currentStep;
+
+        const leadNote = this.leadPattern[step];
+        if (leadNote) {
+            this.playAmigaLead(leadNote, stepDuration * 2.1, 0.16);
+        }
+
+        const arpNote = this.arpPattern[step];
+        if (arpNote) {
+            this.playTone(arpNote, 'triangle', stepDuration * 0.95, 0.13);
+        }
+
+        const bassNote = this.bassPattern[step];
+        if (bassNote) {
+            this.playTone(bassNote, 'sawtooth', stepDuration * 1.4, 0.18);
+        }
+
+        const drum = this.drumPattern[step];
+        if (drum) {
+            this.playDrum(drum);
+        }
+
+        this.currentStep = (this.currentStep + 1) % this.leadPattern.length;
+    },
+
+    start() {
+        if (this.isPlaying) return;
+        this.init();
+        this.isPlaying = true;
+        this.currentStep = 0;
+
+        const stepMs = (60 / this.bpm / 4) * 1000;
+        this.tick();
+        this.timerId = setInterval(() => this.tick(), stepMs);
+    },
+
+    stop() {
+        this.isPlaying = false;
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+        }
+        this.currentStep = 0;
+    }
+};
 
 const sound = new RetroSound();
 
@@ -595,6 +1004,11 @@ function toggleAudio() {
     if (sound.enabled) {
         sound.init();
         sound.playTone(523.25, 0.09, 'triangle', 0.06, 0);
+        if (!gameState.inHub && !C64AdventureMusic.isPlaying) {
+            C64AdventureMusic.start();
+        }
+    } else {
+        C64AdventureMusic.stop();
     }
 }
 
@@ -804,239 +1218,613 @@ function buildPart2Tasks() {
 }
 
 function buildPart1Tasks(gradeChoice) {
-    // Originalets kompletta uppgiftsbanker för Den Gyllene Linjalens Hemlighet (Åk 4 Alfa, Åk 5 Beta, Åk 6 Gamma)
-    const LINJAL_TASK_BANKS = {
+    // Dynamiska uppgiftsgeneratorer baserade på arbetsbladen i Alfa (Åk 4), Beta (Åk 5) & Gamma (Åk 6)
+    // från https://www.matematikabg.se/larare/Arbetsblad.html
+    // Alla 5 uppgifter per station skapas med nya slumpmässiga tal varje gång spelet startas.
+
+    function makeUniqueOptions(correct, candidates) {
+        const set = new Set([String(correct)]);
+        candidates.forEach(c => {
+            if (set.size < 4 && c !== undefined && c !== null && String(c) !== '') set.add(String(c));
+        });
+        let guard = 0;
+        while (set.size < 4 && guard < 20) {
+            set.add(`${correct} ${guard + 1}`);
+            guard++;
+        }
+        return shuffleArray(Array.from(set));
+    }
+
+    function fmtDec(num, decimals = 2) {
+        return Number(num.toFixed(decimals)).toString().replace('.', ',');
+    }
+
+    const generators = {
         4: {
+            // Alfa: Taluppfattning & huvudräkning (A AB 01–21)
             camp_map: [
-                { grade: 'Åk 4 • Alfa (Taluppfattning)', story: 'Professor Andersson pekar på koordinaterna på sin expeditionkarta.', q: 'Vilket värde har siffran 7 i talet 4 725?', options: ['700', '70', '7 000', '7'], answer: '700', hint: 'Räkna från höger: ental (5), tiotal (2), hundratal (7).' },
-                { grade: 'Åk 4 • Alfa (Multiplikation)', story: 'Ni packar proviantlådor inför vandringen.', q: 'Det ligger 8 konserver i varje låda. Hur många konserver finns i 9 lådor?', options: ['72', '64', '81', '56'], answer: '72', hint: '8 · 9 = 72.' },
-                { grade: 'Åk 4 • Alfa (Division med rest)', story: 'Ni ska dela upp 26 facklor lika mellan 4 ryggsäckar.', q: 'Hur många facklor blir över i rest när 26 delas med 4?', options: ['2', '1', '3', '0'], answer: '2', hint: '4 · 6 = 24. Från 24 upp till 26 är det 2 kvar.' },
-                { grade: 'Åk 4 • Alfa (Skriv med siffror)', story: 'En gammal steninskription anger templets byggår.', q: 'Skriv talet "tre tusen fyrahundrasju" med siffror.', options: ['3 407', '3 470', '30 407', '347'], answer: '3 407', hint: '3 tusental, 4 hundratal, 0 tiotal och 7 ental.' },
-                { grade: 'Åk 4 • Alfa (Huvudräkning)', story: 'Ni räknar stegen från tältet till djungelstigen.', q: 'Vad är 450 + 280?', options: ['730', '630', '720', '830'], answer: '730', hint: '400 + 200 = 600 och 50 + 80 = 130. 600 + 130 = 730.' }
+                () => {
+                    const th = randInt(1, 8), h = randInt(1, 9), t = randInt(1, 9), e = randInt(1, 9);
+                    const num = th * 1000 + h * 100 + t * 10 + e;
+                    const pos = randInt(0, 2);
+                    const vals = [h * 100, t * 10, th * 1000];
+                    const digits = [h, t, th];
+                    return { grade: 'Åk 4 • Alfa (Siffrors värde)', story: 'Professor Andersson pekar på koordinaterna på sin expeditionskarta.', q: `Vilket värde har siffran ${digits[pos]} i talet ${th} ${h}${t}${e}?`, options: makeUniqueOptions(vals[pos], [digits[pos] * 10, digits[pos] * 100, digits[pos] * 1000, digits[pos]]), answer: String(vals[pos]), hint: 'Räkna från höger: ental, tiotal, hundratal, tusental.' };
+                },
+                () => {
+                    const a = randInt(12, 68) * 10, b = randInt(11, 49) * 10, sum = a + b;
+                    return { grade: 'Åk 4 • Alfa (Huvudräkning)', story: 'Ni räknar stegen från tältet till djungelstigen.', q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 100), answer: String(sum), hint: 'Addera hundratalen och tiotalen var för sig.' };
+                },
+                () => {
+                    const a = randInt(4, 12), b = randInt(3, 9), prod = a * b;
+                    return { grade: 'Åk 4 • Alfa (Multiplikationstabellerna)', story: 'Ni packar proviantlådor inför vandringen.', q: `Det ligger ${b} konserver i varje låda. Hur många finns i ${a} lådor?`, options: makeMultOptions(prod, a, b), answer: String(prod), hint: `${a} · ${b} = ${prod}.` };
+                },
+                () => {
+                    const d = randInt(3, 6), q = randInt(4, 9), r = randInt(1, d - 1), n = d * q + r;
+                    return { grade: 'Åk 4 • Alfa (Division med rest)', story: `Ni delar upp ${n} facklor lika mellan ${d} ryggsäckar.`, q: `Hur många facklor blir över i rest när ${n} delas med ${d}?`, options: makeUniqueOptions(r, [0, 1, 2, 3, d - 1, r + 1]), answer: String(r), hint: `${d} · ${q} = ${d * q}. Räkna hur mycket som är kvar upp till ${n}.` };
+                },
+                () => {
+                    const th = randInt(2, 9), h = randInt(1, 9), e = randInt(1, 9);
+                    const ans = `${th} ${h}0${e}`;
+                    return { grade: 'Åk 4 • Alfa (Skriv med siffror)', story: 'En gammal steninskription anger templets byggår.', q: `Skriv "${th} tusen ${h}hundra och ${e}" med siffror.`, options: makeUniqueOptions(ans, [`${th} ${h}${e}0`, `${th}0 ${h}0${e}`, `${h}${e}${th}`]), answer: ans, hint: `${th} tusental, ${h} hundratal, 0 tiotal och ${e} ental.` };
+                }
             ],
+            // Alfa: Geometri & längdenheter (A AB 61–66)
             river_bridge: [
-                { grade: 'Åk 4 • Alfa (Längdenheter)', story: 'Du mäter plankorna som behövs till hängbron.', q: 'Hur många centimeter (cm) är 3 meter och 4 decimeter?', options: ['340 cm', '34 cm', '3 400 cm', '304 cm'], answer: '340 cm', hint: '1 meter = 100 cm och 1 decimeter = 10 cm.' },
-                { grade: 'Åk 4 • Alfa (Kilometer & meter)', story: 'Floden slingrar sig långt genom regnskogen.', q: 'Hur många meter är 2 km och 500 m?', options: ['2 500 m', '250 m', '25 000 m', '2 050 m'], answer: '2 500 m', hint: '1 kilometer = 1 000 meter.' },
-                { grade: 'Åk 4 • Alfa (Centimeter & millimeter)', story: 'Repets tjocklek avgör om det håller.', q: 'Hur många millimeter (mm) är 6,5 cm?', options: ['65 mm', '650 mm', '6,5 mm', '605 mm'], answer: '65 mm', hint: 'Det går 10 millimeter på 1 centimeter.' },
-                { grade: 'Åk 4 • Alfa (Multiplikation med 10)', story: 'Du lägger ut 10 lika långa träplankor efter varandra.', q: 'Varje planka är 45 cm lång. Hur lång blir hela raden?', options: ['450 cm', '405 cm', '4 500 cm', '55 cm'], answer: '450 cm', hint: 'När du multiplicerar med 10 flyttas siffrorna ett steg åt vänster.' },
-                { grade: 'Åk 4 • Alfa (Avrundning)', story: 'Flodens djup mäts med en lodlina.', q: 'Avrunda 368 cm till närmaste hundratal.', options: ['400 cm', '300 cm', '370 cm', '360 cm'], answer: '400 cm', hint: 'Tiotalssiffran är 6 (5 eller större), så vi avrundar uppåt.' }
+                () => {
+                    const m = randInt(2, 9), dm = randInt(1, 9), cm = m * 100 + dm * 10;
+                    return { grade: 'Åk 4 • Alfa (Längdenheter)', story: 'Du mäter plankorna som behövs till hängbron.', q: `Hur många centimeter (cm) är ${m} meter och ${dm} decimeter?`, options: makeUniqueOptions(`${cm} cm`, [`${m * 10 + dm} cm`, `${cm * 10} cm`, `${m * 100 + dm} cm`]), answer: `${cm} cm`, hint: '1 meter = 100 cm och 1 decimeter = 10 cm.' };
+                },
+                () => {
+                    const km = randInt(1, 6), m = randInt(1, 9) * 100, tot = km * 1000 + m;
+                    return { grade: 'Åk 4 • Alfa (Kilometer & meter)', story: 'Floden slingrar sig långt genom regnskogen.', q: `Hur många meter är ${km} km och ${m} m?`, options: makeUniqueOptions(`${tot} m`, [`${km * 100 + m / 10} m`, `${tot * 10} m`, `${km * 1000 + m / 10} m`]), answer: `${tot} m`, hint: '1 kilometer = 1 000 meter.' };
+                },
+                () => {
+                    const cm = randInt(2, 12), mm = cm * 10 + 5;
+                    return { grade: 'Åk 4 • Alfa (Centimeter & millimeter)', story: 'Repets tjocklek avgör om det håller.', q: `Hur många millimeter (mm) är ${cm},5 cm?`, options: makeUniqueOptions(`${mm} mm`, [`${mm * 10} mm`, `${cm * 10} mm`, `${cm}05 mm`]), answer: `${mm} mm`, hint: 'Det går 10 millimeter på 1 centimeter.' };
+                },
+                () => {
+                    const len = randInt(15, 65), tot = len * 10;
+                    return { grade: 'Åk 4 • Alfa (Multiplikation med 10)', story: 'Du lägger ut 10 lika långa träplankor efter varandra.', q: `Varje planka är ${len} cm lång. Hur lång blir hela raden?`, options: makeUniqueOptions(`${tot} cm`, [`${tot * 10} cm`, `${len + 10} cm`, `${len * 100 - 10} cm`]), answer: `${tot} cm`, hint: 'När du multiplicerar med 10 flyttas siffrorna ett steg åt vänster.' };
+                },
+                () => {
+                    const h = randInt(2, 8), t = randInt(1, 9), e = randInt(1, 9), n = h * 100 + t * 10 + e;
+                    const rounded = t >= 5 ? (h + 1) * 100 : h * 100;
+                    return { grade: 'Åk 4 • Alfa (Avrundning)', story: 'Flodens djup mäts med en lodlina.', q: `Avrunda ${n} cm till närmaste hundratal.`, options: makeUniqueOptions(`${rounded} cm`, [`${h * 100} cm`, `${(h + 1) * 100} cm`, `${h * 100 + t * 10} cm`]), answer: `${rounded} cm`, hint: 'Titta på tiotalssiffran: 5 eller större avrundas uppåt.' };
+                }
             ],
+            // Alfa: Tid (A AB 38–44)
             sundial: [
-                { grade: 'Åk 4 • Alfa (Räkna med tid)', story: 'Solurets skugga visar när expeditionen startade.', q: 'Ni började gå kl. 09:40 och kom fram kl. 11:15. Hur lång tid tog det?', options: ['1 tim 35 min', '2 tim 35 min', '1 tim 25 min', '1 tim 15 min'], answer: '1 tim 35 min', hint: 'Från 09:40 till 10:00 är det 20 min. Sedan 1 tim 15 min till 11:15.' },
-                { grade: 'Åk 4 • Alfa (Enheter för tid)', story: 'Timglaset vid tempelporten rinner långsamt.', q: 'Hur många minuter är 2 timmar och 25 minuter?', options: ['145 min', '125 min', '225 min', '85 min'], answer: '145 min', hint: '1 timme = 60 minuter. 2 · 60 = 120 minuter.' },
-                { grade: 'Åk 4 • Alfa (Tid framåt)', story: 'En solförmörkelse ska inträffa snart.', q: 'Klockan är 14:50. Vad är klockan om 45 minuter?', options: ['15:35', '15:25', '15:45', '14:95'], answer: '15:35', hint: '10 minuter till 15:00, och sedan 35 minuter till.' },
-                { grade: 'Åk 4 • Alfa (Sekunder & minuter)', story: 'Du räknar pulsslagen vid soluret.', q: 'Hur många sekunder går det på 3 minuter?', options: ['180 s', '120 s', '300 s', '90 s'], answer: '180 s', hint: '1 minut = 60 sekunder. 3 · 60 = 180.' },
-                { grade: 'Åk 4 • Alfa (Dygnets timmar)', story: 'Det tog lång tid för byggmästarna att resa templet.', q: 'Hur många timmar är 2 dygn?', options: ['48 timmar', '24 timmar', '36 timmar', '72 timmar'], answer: '48 timmar', hint: 'Ett dygn har 24 timmar.' }
+                () => {
+                    const h = randInt(1, 4), m = randInt(10, 50), tot = h * 60 + m;
+                    return { grade: 'Åk 4 • Alfa (Enheter för tid)', story: 'Timglaset vid tempelporten rinner långsamt.', q: `Hur många minuter är ${h} timmar och ${m} minuter?`, options: makeMultOptions(tot, 10, 60).map(v => `${v} min`), answer: `${tot} min`, hint: `1 timme = 60 min. ${h} · 60 = ${h * 60}.` };
+                },
+                () => {
+                    const m = randInt(2, 6), s = m * 60;
+                    return { grade: 'Åk 4 • Alfa (Sekunder & minuter)', story: 'Du räknar pulsslagen vid soluret.', q: `Hur många sekunder går det på ${m} minuter?`, options: makeUniqueOptions(`${s} s`, [`${s + 60} s`, `${s - 60} s`, `${m * 100} s`]), answer: `${s} s`, hint: '1 minut = 60 sekunder.' };
+                },
+                () => {
+                    const d = randInt(2, 4), h = d * 24;
+                    return { grade: 'Åk 4 • Alfa (Dygnets timmar)', story: 'Det tog lång tid för byggmästarna att resa templet.', q: `Hur många timmar är ${d} dygn?`, options: makeUniqueOptions(`${h} timmar`, [`${h + 12} timmar`, `${h - 12} timmar`, `${d * 12} timmar`]), answer: `${h} timmar`, hint: 'Ett dygn har 24 timmar.' };
+                },
+                () => {
+                    const sh = randInt(8, 13), sm = 40, addM = randInt(30, 50);
+                    const totalMin = sh * 60 + sm + addM;
+                    const eh = Math.floor(totalMin / 60), em = totalMin % 60;
+                    const ans = `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+                    return { grade: 'Åk 4 • Alfa (Räkna med tid)', story: 'En solförmörkelse ska inträffa snart.', q: `Klockan är ${String(sh).padStart(2, '0')}:${sm}. Vad är klockan om ${addM} minuter?`, options: makeUniqueOptions(ans, [`${String(eh).padStart(2, '0')}:${String((em + 10) % 60).padStart(2, '0')}`, `${String(eh + 1).padStart(2, '0')}:${String(em).padStart(2, '0')}`, `${sh}:${sm + addM}`]), answer: ans, hint: 'Räkna först upp till nästa heltimme (20 min) och lägg till resten.' };
+                },
+                () => {
+                    const durH = randInt(1, 2), durM = randInt(15, 45);
+                    return { grade: 'Åk 4 • Alfa (Räkna med tid)', story: 'Solurets skugga visar när expeditionen startade.', q: `Ni gick i ${durH * 60 + durM} minuter. Hur många timmar och minuter är det?`, options: makeUniqueOptions(`${durH} tim ${durM} min`, [`${durH + 1} tim ${durM} min`, `${durH} tim ${Math.max(5, durM - 10)} min`, `${durH} tim ${durM + 10} min`]), answer: `${durH} tim ${durM} min`, hint: 'Dela upp i hela 60-minutersblock.' };
+                }
             ],
+            // Alfa: Geometri – omkrets, area, former (A AB 67–69)
             hall_tablet: [
-                { grade: 'Åk 4 • Alfa (Omkrets)', story: 'En rektangulär stenplatta i golvet lyser svagt.', q: 'En rektangel har sidorna 7 m och 4 m. Hur stor är omkretsen?', options: ['22 m', '28 m', '11 m', '18 m'], answer: '22 m', hint: 'Omkretsen är runt om hela figuren: 7 + 4 + 7 + 4.' },
-                { grade: 'Åk 4 • Alfa (Area)', story: 'Du räknar rutorna i ett mosaikmönster.', q: 'En rektangel är 6 cm lång och 4 cm bred. Hur stor är arean?', options: ['24 cm²', '20 cm²', '10 cm²', '12 cm²'], answer: '24 cm²', hint: 'Area = basen · höjden (6 · 4).' },
-                { grade: 'Åk 4 • Alfa (Kvadratens sida)', story: 'Ett kvadratiskt altare har en tydlig kant.', q: 'En kvadrat har omkretsen 36 cm. Hur lång är varje sida?', options: ['9 cm', '6 cm', '12 cm', '18 cm'], answer: '9 cm', hint: 'Alla 4 sidor i en kvadrat är lika långa: 36 / 4.' },
-                { grade: 'Åk 4 • Alfa (Geometriska former)', story: 'Du studerar symbolerna ovanför porten.', q: 'Hur många hörn har en femhörning (pentagon)?', options: ['5 hörn', '4 hörn', '6 hörn', '3 hörn'], answer: '5 hörn', hint: 'Namnet femhörning talar om antalet hörn och sidor.' },
-                { grade: 'Åk 4 • Alfa (Kvadratens area)', story: 'En guldkakelplatta har formen av en kvadrat.', q: 'Varje sida på kvadraten är 5 dm. Vad är arean?', options: ['25 dm²', '20 dm²', '10 dm²', '15 dm²'], answer: '25 dm²', hint: '5 dm · 5 dm = 25 dm².' }
+                () => {
+                    const s1 = randInt(4, 12), s2 = randInt(3, 9), p = 2 * (s1 + s2);
+                    return { grade: 'Åk 4 • Alfa (Omkrets)', story: 'En rektangulär stenplatta i golvet lyser svagt.', q: `En rektangel har sidorna ${s1} m och ${s2} m. Hur stor är omkretsen?`, options: makeUniqueOptions(`${p} m`, [`${s1 * s2} m`, `${s1 + s2} m`, `${p + 4} m`]), answer: `${p} m`, hint: `Omkretsen är runt om hela figuren: ${s1} + ${s2} + ${s1} + ${s2}.` };
+                },
+                () => {
+                    const s1 = randInt(4, 10), s2 = randInt(3, 9), a = s1 * s2;
+                    return { grade: 'Åk 4 • Alfa (Area)', story: 'Du räknar rutorna i ett mosaikmönster.', q: `En rektangel är ${s1} cm lång och ${s2} cm bred. Hur stor är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${2 * (s1 + s2)} cm²`, `${s1 + s2} cm²`, `${a + s1} cm²`]), answer: `${a} cm²`, hint: `Area = basen · höjden (${s1} · ${s2}).` };
+                },
+                () => {
+                    const s = randInt(4, 12), p = s * 4;
+                    return { grade: 'Åk 4 • Alfa (Kvadratens sida)', story: 'Ett kvadratiskt altare har en tydlig kant.', q: `En kvadrat har omkretsen ${p} cm. Hur lång är varje sida?`, options: makeUniqueOptions(`${s} cm`, [`${s * 2} cm`, `${Math.max(2, s - 2)} cm`, `${s + 3} cm`]), answer: `${s} cm`, hint: `Alla 4 sidor är lika långa: ${p} / 4.` };
+                },
+                () => {
+                    const shapes = [['trehörning (triangel)', 3], ['fyrhörning', 4], ['femhörning (pentagon)', 5], ['sexhörning (hexagon)', 6]];
+                    const [name, c] = shapes[randInt(0, shapes.length - 1)];
+                    return { grade: 'Åk 4 • Alfa (Geometriska former)', story: 'Du studerar symbolerna ovanför porten.', q: `Hur många hörn har en ${name}?`, options: makeUniqueOptions(`${c} hörn`, ['3 hörn', '4 hörn', '5 hörn', '6 hörn']), answer: `${c} hörn`, hint: 'Namnet talar om antalet hörn och sidor.' };
+                },
+                () => {
+                    const s = randInt(3, 9), a = s * s;
+                    return { grade: 'Åk 4 • Alfa (Kvadratens area)', story: 'En guldkakelplatta har formen av en kvadrat.', q: `Varje sida på kvadraten är ${s} dm. Vad är arean?`, options: makeUniqueOptions(`${a} dm²`, [`${s * 4} dm²`, `${s * 2} dm²`, `${a + s} dm²`]), answer: `${a} dm²`, hint: `${s} · ${s} = ${a} dm².` };
+                }
             ],
+            // Alfa: Statistik, medelvärde & begrepp (A AB 19, 45–46)
             telescope: [
-                { grade: 'Åk 4 • Alfa (Medelvärde)', story: 'Astronomerna antecknade antalet stjärnfall under 3 nätter: 4, 6 och 8.', q: 'Vad är medelvärdet av talen 4, 6 och 8?', options: ['6', '5', '18', '7'], answer: '6', hint: 'Addera talen (4 + 6 + 8 = 18) och dela med 3.' },
-                { grade: 'Åk 4 • Alfa (Medelvärde)', story: 'Du mäter höjden på fyra statyer i rummet: 2 m, 3 m, 3 m och 4 m.', q: 'Vad är statyernas medelvärde i höjd?', options: ['3 m', '4 m', '12 m', '2,5 m'], answer: '3 m', hint: '2 + 3 + 3 + 4 = 12. Dela 12 med 4 statyer.' },
-                { grade: 'Åk 4 • Alfa (Mönster & talföljd)', story: 'Stjärnkartan visar en regelbunden serie.', q: 'Vilket tal saknas i talföljden: 12, 17, 22, __, 32?', options: ['27', '25', '28', '26'], answer: '27', hint: 'Talet ökar med 5 varje steg.' },
-                { grade: 'Åk 4 • Alfa (Hälften & dubbelt)', story: 'En lins förstorar stjärnorna dubbelt så stora.', q: 'Vad är hälften av 480?', options: ['240', '220', '140', '960'], answer: '240', hint: 'Hälften av 400 är 200 och hälften av 80 är 40.' },
-                { grade: 'Åk 4 • Alfa (Begrepp)', story: 'En tavla beskriver de fyra räknesätten.', q: 'Vad kallas svaret när man multiplicerar två tal?', options: ['Produkt', 'Summa', 'Differens', 'Kvot'], answer: 'Produkt', hint: 'Addition ger summa, subtraktion ger differens, multiplikation ger produkt.' }
+                () => {
+                    const mid = randInt(4, 12), d = randInt(1, 3);
+                    return { grade: 'Åk 4 • Alfa (Medelvärde)', story: `Astronomerna antecknade stjärnfall: ${mid - d}, ${mid} och ${mid + d}.`, q: `Vad är medelvärdet av talen ${mid - d}, ${mid} och ${mid + d}?`, options: makeMultOptions(mid, 1, 2), answer: String(mid), hint: 'Addera de tre talen och dela med 3.' };
+                },
+                () => {
+                    const start = randInt(5, 20), step = randInt(3, 7);
+                    const seq = `${start}, ${start + step}, ${start + 2 * step}, __, ${start + 4 * step}`;
+                    const ans = start + 3 * step;
+                    return { grade: 'Åk 4 • Alfa (Mönster & talföljd)', story: 'Stjärnkartan visar en regelbunden serie.', q: `Vilket tal saknas i talföljden: ${seq}?`, options: makeMultOptions(ans, 1, step), answer: String(ans), hint: `Talet ökar med ${step} varje steg.` };
+                },
+                () => {
+                    const h = randInt(11, 45) * 10, n = h * 2;
+                    return { grade: 'Åk 4 • Alfa (Hälften & dubbelt)', story: 'En lins förstorar stjärnorna dubbelt så stora.', q: `Vad är hälften av ${n}?`, options: makeMultOptions(h, 10, 20), answer: String(h), hint: `Dela ${n} med 2.` };
+                },
+                () => {
+                    const defs = [['Summa', 'adderar'], ['Differens', 'subtraherar'], ['Produkt', 'multiplicerar'], ['Kvot', 'dividerar']];
+                    const [ans, op] = defs[randInt(0, defs.length - 1)];
+                    return { grade: 'Åk 4 • Alfa (Begrepp)', story: 'En tavla beskriver de fyra räknesätten.', q: `Vad kallas svaret när man ${op} två tal?`, options: shuffleArray(['Summa', 'Differens', 'Produkt', 'Kvot']), answer: ans, hint: 'Addition → summa, subtraktion → differens, multiplikation → produkt, division → kvot.' };
+                },
+                () => {
+                    const a = randInt(2, 6), b = randInt(2, 6);
+                    return { grade: 'Åk 4 • Alfa (Vilka tal är x och y)', story: 'Två okända stjärnkoordinater lyser.', q: `Om x = ${a} och y = ${b}, vad är x · y?`, options: makeMultOptions(a * b, a, b), answer: String(a * b), hint: `Multiplicera ${a} med ${b}.` };
+                }
             ],
+            // Alfa: Volym & vikt (A AB 72–81)
             scale_altar: [
-                { grade: 'Åk 4 • Alfa (Viktenheter)', story: 'Du väger en guldtacka på den gamla balansvågen.', q: 'Hur många gram (g) är 2 kilogram (kg)?', options: ['2 000 g', '200 g', '20 g', '20 000 g'], answer: '2 000 g', hint: '1 kilogram = 1 000 gram.' },
-                { grade: 'Åk 4 • Alfa (Hekto & gram)', story: 'En liten ädelsten väger exakt 3 hektogram.', q: 'Hur många gram är 3 hg?', options: ['300 g', '30 g', '3 000 g', '3 g'], answer: '300 g', hint: '1 hektogram (hg) = 100 gram.' },
-                { grade: 'Åk 4 • Alfa (Volymenheter)', story: 'Du häller heligt vatten i en offerbägare.', q: 'Hur många deciliter (dl) går det på 1 liter?', options: ['10 dl', '100 dl', '1 000 dl', '5 dl'], answer: '10 dl', hint: 'Deci betyder tiondel, så det går 10 dl på 1 liter.' },
-                { grade: 'Åk 4 • Alfa (Räkna med volym)', story: 'En krus rymmer 2 liter vatten. Du häller upp 6 dl.', q: 'Hur mycket vatten är kvar i kruset?', options: ['14 dl', '4 dl', '16 dl', '8 dl'], answer: '14 dl', hint: '2 liter = 20 dl. 20 dl - 6 dl = 14 dl.' },
-                { grade: 'Åk 4 • Alfa (Räkna med vikt)', story: 'Två stenar väger tillsammans 1 kg. Den ena väger 350 g.', q: 'Hur mycket väger den andra stenen?', options: ['650 g', '750 g', '550 g', '600 g'], answer: '650 g', hint: '1 kg = 1 000 g. 1 000 - 350 = 650 g.' }
+                () => {
+                    const kg = randInt(2, 9), g = kg * 1000;
+                    return { grade: 'Åk 4 • Alfa (Viktenheter)', story: 'Du väger en guldtacka på den gamla balansvågen.', q: `Hur många gram (g) är ${kg} kilogram (kg)?`, options: makeUniqueOptions(`${g} g`, [`${kg * 100} g`, `${kg * 10} g`, `${g * 10} g`]), answer: `${g} g`, hint: '1 kilogram = 1 000 gram.' };
+                },
+                () => {
+                    const hg = randInt(2, 9), g = hg * 100;
+                    return { grade: 'Åk 4 • Alfa (Hekto & gram)', story: `En liten ädelsten väger exakt ${hg} hektogram.`, q: `Hur många gram är ${hg} hg?`, options: makeUniqueOptions(`${g} g`, [`${hg * 10} g`, `${hg * 1000} g`, `${g + 100} g`]), answer: `${g} g`, hint: '1 hektogram (hg) = 100 gram.' };
+                },
+                () => {
+                    const l = randInt(1, 5), dl = l * 10;
+                    return { grade: 'Åk 4 • Alfa (Volymenheter)', story: 'Du häller heligt vatten i en offerbägare.', q: `Hur många deciliter (dl) går det på ${l} liter?`, options: makeUniqueOptions(`${dl} dl`, [`${l * 100} dl`, `${l * 1000} dl`, `${dl + 5} dl`]), answer: `${dl} dl`, hint: 'Det går 10 dl på 1 liter.' };
+                },
+                () => {
+                    const l = randInt(2, 4), pour = randInt(3, 9), left = l * 10 - pour;
+                    return { grade: 'Åk 4 • Alfa (Räkna med volym)', story: `Ett krus rymmer ${l} liter vatten. Du häller upp ${pour} dl.`, q: 'Hur mycket vatten är kvar i kruset?', options: makeUniqueOptions(`${left} dl`, [`${left + 10} dl`, `${left - 2} dl`, `${pour + 10} dl`]), answer: `${left} dl`, hint: `${l} liter = ${l * 10} dl.` };
+                },
+                () => {
+                    const w1 = randInt(2, 7) * 100 + 50, w2 = 1000 - w1;
+                    return { grade: 'Åk 4 • Alfa (Räkna med vikt)', story: `Två stenar väger tillsammans 1 kg. Den ena väger ${w1} g.`, q: 'Hur mycket väger den andra stenen?', options: makeUniqueOptions(`${w2} g`, [`${w2 + 100} g`, `${Math.max(50, w2 - 100)} g`, `${w2 + 50} g`]), answer: `${w2} g`, hint: `1 kg = 1 000 g. Räkna 1 000 - ${w1}.` };
+                }
             ],
+            // Alfa: Andel, bråk & uppställning (A AB 22–32, 58)
             crypt_sarcophagus: [
-                { grade: 'Åk 4 • Alfa (Andel)', story: 'Sarkofagen har 12 ädelstenar. En fjärdedel (1/4) är rubiner.', q: 'Hur många rubiner finns på sarkofagen?', options: ['3 rubiner', '4 rubiner', '6 rubiner', '2 rubiner'], answer: '3 rubiner', hint: 'Dela 12 med 4: 12 / 4 = 3.' },
-                { grade: 'Åk 4 • Alfa (Andel)', story: 'Det brinner 15 facklor i kryptan. En tredjedel (1/3) slocknar.', q: 'Hur många facklor slocknar?', options: ['5 facklor', '3 facklor', '10 facklor', '6 facklor'], answer: '5 facklor', hint: '15 / 3 = 5.' },
-                { grade: 'Åk 4 • Alfa (Bråk som hel)', story: 'En stenkaka är delad i 8 lika stora bitar.', q: 'Hur många åttondelar är en hel kaka?', options: ['8/8', '4/8', '1/8', '8/1'], answer: '8/8', hint: 'När täljare och nämnare är lika har du en hel.' },
-                { grade: 'Åk 4 • Alfa (Division med 10)', story: 'En skattkista innehåller 300 silvermynt som delas på 10 påsar.', q: 'Hur många mynt hamnar i varje påse?', options: ['30 mynt', '3 mynt', '300 mynt', '3 000 mynt'], answer: '30 mynt', hint: '300 / 10 = 30.' },
-                { grade: 'Åk 4 • Alfa (Uppställning)', story: 'Du räknar samman alla hieroglyfer på två väggar: 245 och 138.', q: 'Vad är 245 + 138?', options: ['383', '373', '385', '483'], answer: '383', hint: '5+8=13 (3, minnessiffra 1). 4+3+1=8. 2+1=3.' }
+                () => {
+                    const denom = [3, 4, 5][randInt(0, 2)], ans = randInt(2, 8), tot = denom * ans;
+                    return { grade: 'Åk 4 • Alfa (Andel)', story: `Sarkofagen har ${tot} ädelstenar. 1/${denom} är rubiner.`, q: 'Hur många rubiner finns på sarkofagen?', options: makeMultOptions(ans, 1, 2).map(v => `${v} rubiner`), answer: `${ans} rubiner`, hint: `Dela ${tot} med ${denom}.` };
+                },
+                () => {
+                    const b = [4, 6, 8, 10][randInt(0, 3)];
+                    return { grade: 'Åk 4 • Alfa (Bråk som hel)', story: `En stenkaka är delad i ${b} lika stora bitar.`, q: `Hur många delar (${b}-delar) är en hel kaka?`, options: makeUniqueOptions(`${b}/${b}`, [`${b / 2}/${b}`, `1/${b}`, `${b}/1`]), answer: `${b}/${b}`, hint: 'När täljare och nämnare är lika har du en hel.' };
+                },
+                () => {
+                    const k = randInt(2, 9) * 10;
+                    return { grade: 'Åk 4 • Alfa (Division med 10)', story: `En skattkista innehåller ${k * 10} silvermynt i 10 påsar.`, q: 'Hur många mynt hamnar i varje påse?', options: makeUniqueOptions(`${k} mynt`, [`${k * 10} mynt`, `${Math.floor(k / 10)} mynt`, `${k + 10} mynt`]), answer: `${k} mynt`, hint: `Dela ${k * 10} med 10.` };
+                },
+                () => {
+                    const a = randInt(125, 489), b = randInt(115, 399), sum = a + b;
+                    return { grade: 'Åk 4 • Alfa (Addition med uppställning)', story: `Du räknar hieroglyfer på två väggar: ${a} och ${b}.`, q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 100), answer: String(sum), hint: 'Ställ upp ental under ental, tiotal under tiotal och hundratal under hundratal.' };
+                },
+                () => {
+                    const a = randInt(520, 950), b = randInt(140, 410), diff = a - b;
+                    return { grade: 'Åk 4 • Alfa (Subtraktion med uppställning)', story: 'Du jämför två årtal på sarkofagen.', q: `Vad är ${a} - ${b}?`, options: makeMultOptions(diff, 10, 100), answer: String(diff), hint: 'Räkna upp från det mindre talet eller ställ upp talen.' };
+                }
             ],
+            // Alfa: Blandade slutgåtor
             sphinx_pedestal: [
-                { grade: 'Åk 4 • Alfa (Sfinxens gåta 1)', story: 'Sfinxen spärrar vägen till Den Gyllene Linjalen.', q: 'Jag tänker på ett tal. Om jag multiplicerar det med 6 får jag 42. Vilket är talet?', options: ['7', '6', '8', '9'], answer: '7', hint: '6 · 7 = 42.' },
-                { grade: 'Åk 4 • Alfa (Sfinxens gåta 2)', story: 'Sfinxen lyfter sin ena tass.', q: 'Vilket tal är störst: 3 099 eller 3 100?', options: ['3 100', '3 099', 'De är lika stora', 'Går ej att avgöra'], answer: '3 100', hint: 'Jämför hundratalen: 1 hundratal är mer än 0 hundratal.' },
-                { grade: 'Åk 4 • Alfa (Sfinxens gåta 3)', story: 'Piedestalen runt linjalen är en kvadrat med sidan 8 cm.', q: 'Vad är piedestalens omkrets?', options: ['32 cm', '64 cm', '16 cm', '24 cm'], answer: '32 cm', hint: '4 sidor · 8 cm = 32 cm.' },
-                { grade: 'Åk 4 • Alfa (Sfinxens gåta 4)', story: 'En våg visar 1 kg och 500 g.', q: 'Hur många gram är det totalt?', options: ['1 500 g', '150 g', '15 000 g', '1 050 g'], answer: '1 500 g', hint: '1 kg = 1 000 g. 1 000 + 500 = 1 500 g.' },
-                { grade: 'Åk 4 • Alfa (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen lyser starkt framför dig!', q: 'En linjal är 3 dm lång. Hur många millimeter (mm) är det?', options: ['300 mm', '30 mm', '3 000 mm', '3 mm'], answer: '300 mm', hint: '3 dm = 30 cm = 300 mm.' }
+                () => {
+                    const a = randInt(3, 9), x = randInt(3, 9), prod = a * x;
+                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: 'Sfinxen spärrar vägen till Den Gyllene Linjalen.', q: `Jag tänker på ett tal. Multiplicerar jag det med ${a} får jag ${prod}. Vilket tal?`, options: makeMultOptions(x, 1, 2), answer: String(x), hint: `${a} · ${x} = ${prod}.` };
+                },
+                () => {
+                    const n = randInt(2, 8) * 1000 + 99, m = n + 1;
+                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: 'Sfinxen lyfter sin ena tass.', q: `Vilket tal är störst: ${n} eller ${m}?`, options: shuffleArray([String(n), String(m), 'De är lika stora', 'Går ej att avgöra']), answer: String(m), hint: 'Jämför entalen och hundratalen noga.' };
+                },
+                () => {
+                    const s = randInt(4, 12), p = s * 4;
+                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: `Piedestalen är en kvadrat med sidan ${s} cm.`, q: 'Vad är piedestalens omkrets?', options: makeUniqueOptions(`${p} cm`, [`${s * s} cm`, `${s * 2} cm`, `${p + 4} cm`]), answer: `${p} cm`, hint: `4 sidor · ${s} cm.` };
+                },
+                () => {
+                    const kg = randInt(1, 5), g = randInt(2, 8) * 100, tot = kg * 1000 + g;
+                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: `En våg visar ${kg} kg och ${g} g.`, q: 'Hur många gram är det totalt?', options: makeUniqueOptions(`${tot} g`, [`${kg * 100 + g} g`, `${tot * 10} g`, `${kg * 1000 + g / 10} g`]), answer: `${tot} g`, hint: `1 kg = 1 000 g.` };
+                },
+                () => {
+                    const dm = randInt(2, 9), mm = dm * 100;
+                    return { grade: 'Åk 4 • Alfa (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen lyser starkt!', q: `En linjal är ${dm} dm lång. Hur många millimeter (mm) är det?`, options: makeUniqueOptions(`${mm} mm`, [`${dm * 10} mm`, `${dm * 1000} mm`, `${mm + 100} mm`]), answer: `${mm} mm`, hint: '1 dm = 10 cm = 100 mm.' };
+                }
             ]
         },
         5: {
+            // Beta: Bråk, decimalform, avrundning (B AB 01–19)
             camp_map: [
-                { grade: 'Åk 5 • Beta (Bråk & decimalform)', story: 'Professor Andersson kontrollerar bränslemätaren till generatorn.', q: 'Vilket decimaltal motsvarar bråket 3/4?', options: ['0,75', '0,34', '0,25', '0,5'], answer: '0,75', hint: '1/4 = 0,25. Tre fjärdedelar är 3 · 0,25 = 0,75.' },
-                { grade: 'Åk 5 • Beta (Tiondelar & hundradelar)', story: 'Du mäter en sällsynt skalbagge vid tältet.', q: 'Vilken siffra står på hundradelsplatsen i talet 12,485?', options: ['8', '4', '5', '2'], answer: '8', hint: 'Efter kommat kommer: tiondelar (4), hundradelar (8), tusendelar (5).' },
-                { grade: 'Åk 5 • Beta (Störst & minst)', story: 'Fyra provrör har olika vätskenivåer i liter.', q: 'Vilket av dessa decimaltal är störst?', options: ['0,6', '0,59', '0,099', '0,589'], answer: '0,6', hint: '0,6 är samma sak som 0,600, vilket är större än 0,590.' },
-                { grade: 'Åk 5 • Beta (Avrundning)', story: 'Kartan visar avståndet till templet: 4,37 km.', q: 'Avrunda 4,37 till en decimal (tiondelar).', options: ['4,4', '4,3', '4,0', '4,5'], answer: '4,4', hint: 'Hundradelssiffran är 7, så tiondelssiffran 3 höjs till 4.' },
-                { grade: 'Åk 5 • Beta (Räkna med decimaltal)', story: 'Du lägger ihop två repstumpar på 1,45 m och 2,3 m.', q: 'Hur långt blir repet tillsammans?', options: ['3,75 m', '3,48 m', '1,68 m', '3,85 m'], answer: '3,75 m', hint: '1,45 + 2,30 = 3,75 m.' }
+                () => {
+                    const list = [['1/2', '0,5'], ['1/4', '0,25'], ['3/4', '0,75'], ['1/5', '0,2'], ['2/5', '0,4'], ['3/5', '0,6'], ['4/5', '0,8']];
+                    const [frac, dec] = list[randInt(0, list.length - 1)];
+                    return { grade: 'Åk 5 • Beta (Bråk & decimalform)', story: 'Professor Andersson kontrollerar bränslemätaren.', q: `Vilket decimaltal motsvarar bråket ${frac}?`, options: makeUniqueOptions(dec, ['0,25', '0,5', '0,75', '0,4', '0,6', '0,34']), answer: dec, hint: 'Tänk på hur stor del av en hel bråket är.' };
+                },
+                () => {
+                    const a = randInt(1, 9), b = randInt(1, 9), c = randInt(1, 9);
+                    return { grade: 'Åk 5 • Beta (Tiondelar & hundradelar)', story: 'Du mäter en skalbagge vid tältet.', q: `Vilken siffra står på hundradelsplatsen i talet ${randInt(2, 19)},${a}${b}${c}?`, options: makeUniqueOptions(String(b), [String(a), String(c), '0']), answer: String(b), hint: 'Efter kommat: tiondelar, hundradelar, tusendelar.' };
+                },
+                () => {
+                    const d = randInt(2, 8), ans = `0,${d}`;
+                    return { grade: 'Åk 5 • Beta (Störst & minst)', story: 'Fyra provrör har olika vätskenivåer i liter.', q: 'Vilket av dessa decimaltal är störst?', options: shuffleArray([ans, `0,${d - 1}9`, `0,099`, `0,${d - 1}85`]), answer: ans, hint: `0,${d} är samma sak som 0,${d}00.` };
+                },
+                () => {
+                    const w = randInt(1, 9), t = randInt(1, 8), h = randInt(1, 9);
+                    const ans = h >= 5 ? `${w},${t + 1}` : `${w},${t}`;
+                    return { grade: 'Åk 5 • Beta (Avrundning)', story: `Kartan visar avståndet: ${w},${t}${h} km.`, q: `Avrunda ${w},${t}${h} till en decimal (tiondelar).`, options: makeUniqueOptions(ans, [`${w},${t}`, `${w},${t + 1}`, `${w},0`]), answer: ans, hint: 'Titta på hundradelssiffran: 5 eller större höjer tiondelen.' };
+                },
+                () => {
+                    const a = randInt(11, 49) / 10, b = randInt(11, 39) / 10, sum = fmtDec(a + b, 1);
+                    return { grade: 'Åk 5 • Beta (Räkna med decimaltal)', story: 'Du lägger ihop två repstumpar.', q: `Vad är ${fmtDec(a, 1)} + ${fmtDec(b, 1)}?`, options: makeUniqueOptions(sum, [fmtDec(a + b + 0.1, 1), fmtDec(Math.max(0.1, a + b - 0.1), 1), fmtDec(a + b + 1, 1)]), answer: sum, hint: 'Addera entalen och tiondelarna var för sig.' };
+                }
             ],
+            // Beta: Skala & längd i decimalform (B AB 42–51)
             river_bridge: [
-                { grade: 'Åk 5 • Beta (Skala)', story: 'Du mäter bron på expeditionens karta i skala 1:100.', q: 'På kartan är bron 8 cm lång. Hur lång är bron i verkligheten?', options: ['8 m', '80 m', '800 m', '0,8 m'], answer: '8 m', hint: 'Skala 1:100 betyder att 1 cm på kartan är 100 cm (1 m) i verkligheten.' },
-                { grade: 'Åk 5 • Beta (Skala)', story: 'Ett tempeltorn är ritat i skala 1:500.', q: 'Tornet är 3 cm högt på ritningen. Hur högt är det i verkligheten?', options: ['15 m', '150 m', '1,5 m', '500 m'], answer: '15 m', hint: '3 · 500 cm = 1 500 cm = 15 meter.' },
-                { grade: 'Åk 5 • Beta (Längd i decimalform)', story: 'En lian hänger ner över floden.', q: 'Skriv 2 m och 7 cm i meter (decimalform).', options: ['2,07 m', '2,7 m', '2,007 m', '27 m'], answer: '2,07 m', hint: '7 cm är 7 hundradels meter = 0,07 m.' },
-                { grade: 'Åk 5 • Beta (Multiplikation med 100)', story: 'Du tar 100 steg över hängbron.', q: 'Varje steg är 0,65 m långt. Hur långt går du?', options: ['65 m', '6,5 m', '650 m', '0,065 m'], answer: '65 m', hint: 'När du multiplicerar med 100 flyttas kommatecknet två steg åt höger.' },
-                { grade: 'Åk 5 • Beta (Överslagsräkning)', story: 'Tre trästockar väger 19,8 kg, 20,3 kg och 29,9 kg.', q: 'Vilket är det bästa överslaget för den totala vikten?', options: ['70 kg', '60 kg', '80 kg', '50 kg'], answer: '70 kg', hint: 'Avrunda till tiotal: 20 + 20 + 30 = 70 kg.' }
+                () => {
+                    const cm = randInt(3, 12), scale = [100, 200, 500][randInt(0, 2)], m = (cm * scale) / 100;
+                    return { grade: 'Åk 5 • Beta (Skala)', story: `Du mäter bron på kartan i skala 1:${scale}.`, q: `På kartan är bron ${cm} cm lång. Hur lång är den i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${m / 2} m`, `${m + 5} m`]), answer: `${m} m`, hint: `${cm} · ${scale} cm = ${cm * scale} cm = ${m} m.` };
+                },
+                () => {
+                    const m = randInt(1, 5), cm = randInt(1, 9);
+                    const ans = `${m},0${cm} m`;
+                    return { grade: 'Åk 5 • Beta (Längd i decimalform)', story: 'En lian hänger ner över floden.', q: `Skriv ${m} m och ${cm} cm i meter (decimalform).`, options: makeUniqueOptions(ans, [`${m},${cm} m`, `${m},00${cm} m`, `${m}${cm} m`]), answer: ans, hint: `${cm} cm = 0,0${cm} m.` };
+                },
+                () => {
+                    const step = randInt(45, 85), m = step;
+                    return { grade: 'Åk 5 • Beta (Multiplikation med 100)', story: 'Du tar 100 steg över hängbron.', q: `Varje steg är 0,${step} m långt. Hur långt går du?`, options: makeUniqueOptions(`${m} m`, [`${fmtDec(step / 10, 1)} m`, `${m * 10} m`, `0,0${step} m`]), answer: `${m} m`, hint: 'Flytta kommatecknet två steg åt höger.' };
+                },
+                () => {
+                    const a = randInt(2, 5) * 10;
+                    return { grade: 'Åk 5 • Beta (Överslagsräkning)', story: `Tre stockar väger ${a - 0.2}, ${a + 0.3} och ${a + 9.9} kg.`, q: 'Vilket är det bästa överslaget för den totala vikten?', options: makeUniqueOptions(`${3 * a + 10} kg`, [`${3 * a} kg`, `${3 * a + 20} kg`, `${2 * a + 10} kg`]), answer: `${3 * a + 10} kg`, hint: `Avrunda till tiotal: ${a} + ${a} + ${a + 10}.` };
+                },
+                () => {
+                    const cm = randInt(2, 6), scale = 1000, m = (cm * scale) / 100;
+                    return { grade: 'Åk 5 • Beta (Skala)', story: 'En stig är ritad i skala 1:1 000.', q: `Stigen är ${cm} cm på kartan. Hur många meter är det i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${cm * 100} m`, `${m / 2} m`]), answer: `${m} m`, hint: '1:1 000 betyder att 1 cm = 10 meter.' };
+                }
             ],
+            // Beta: Vinklar & tid (B AB 20–22, 52)
             sundial: [
-                { grade: 'Åk 5 • Beta (Vinklar)', story: 'Solurets visare bildar en tydlig vinkel mot stenplattan.', q: 'Vad kallas en vinkel som är exakt 90 grader?', options: ['Rät vinkel', 'Spetsig vinkel', 'Trubbig vinkel', 'Rak vinkel'], answer: 'Rät vinkel', hint: 'Ett hörn på en kvadrat är 90° och kallas rät vinkel.' },
-                { grade: 'Åk 5 • Beta (Vinklar)', story: 'Skuggan flyttar sig och bildar en vinkel på 125°.', q: 'Vilken typ av vinkel är 125°?', options: ['Trubbig vinkel', 'Spetsig vinkel', 'Rät vinkel', 'Helvarv'], answer: 'Trubbig vinkel', hint: 'En vinkel mellan 90° och 180° kallas trubbig.' },
-                { grade: 'Åk 5 • Beta (Räkna med tid)', story: 'En solcykel tar 185 minuter att fullbordas.', q: 'Hur många timmar och minuter är 185 minuter?', options: ['3 tim 5 min', '2 tim 65 min', '3 tim 15 min', '1 tim 85 min'], answer: '3 tim 5 min', hint: '3 timmar = 180 minuter. Det blir 5 minuter över.' },
-                { grade: 'Åk 5 • Beta (Klockan & grader)', story: 'Solurets urtavla är indelad i 12 timmar (360°).', q: 'Hur många grader vrider sig skuggan på 3 timmar (ett kvarts varv)?', options: ['90°', '45°', '180°', '60°'], answer: '90°', hint: 'Ett helt varv är 360°. En fjärdedel av 360° är 90°.' },
-                { grade: 'Åk 5 • Beta (Tidsskillnad)', story: 'Porten öppnas kl. 13:45 och stängs kl. 16:20.', q: 'Hur länge håller porten öppet?', options: ['2 tim 35 min', '3 tim 35 min', '2 tim 25 min', '2 tim 45 min'], answer: '2 tim 35 min', hint: 'Från 13:45 till 15:45 är det 2 timmar. Sedan 35 min till 16:20.' }
+                () => {
+                    const deg = randInt(20, 80);
+                    return { grade: 'Åk 5 • Beta (Vinklar)', story: `Solurets visare bildar en vinkel på ${deg}°.`, q: `Vilken typ av vinkel är ${deg}°?`, options: shuffleArray(['Spetsig vinkel', 'Rät vinkel', 'Trubbig vinkel', 'Rak vinkel']), answer: 'Spetsig vinkel', hint: 'En vinkel mindre än 90° kallas spetsig.' };
+                },
+                () => {
+                    const deg = randInt(95, 170);
+                    return { grade: 'Åk 5 • Beta (Vinklar)', story: `Skuggan bildar en vinkel på ${deg}°.`, q: `Vilken typ av vinkel är ${deg}°?`, options: shuffleArray(['Trubbig vinkel', 'Spetsig vinkel', 'Rät vinkel', 'Helvarv']), answer: 'Trubbig vinkel', hint: 'En vinkel mellan 90° och 180° kallas trubbig.' };
+                },
+                () => {
+                    const h = randInt(2, 4), m = randInt(5, 45), tot = h * 60 + m;
+                    return { grade: 'Åk 5 • Beta (Räkna med tid)', story: `En solcykel tar ${tot} minuter.`, q: `Hur många timmar och minuter är ${tot} minuter?`, options: makeUniqueOptions(`${h} tim ${m} min`, [`${h - 1} tim ${m + 10} min`, `${h} tim ${m + 10} min`, `${h + 1} tim ${m} min`]), answer: `${h} tim ${m} min`, hint: `${h} timmar = ${h * 60} min.` };
+                },
+                () => {
+                    const hrs = [3, 6][randInt(0, 1)], deg = hrs * 30;
+                    return { grade: 'Åk 5 • Beta (Klockan & grader)', story: 'Solurets urtavla är 12 timmar (360°).', q: `Hur många grader vrider sig skuggan på ${hrs} timmar?`, options: makeUniqueOptions(`${deg}°`, ['45°', '90°', '180°', '360°']), answer: `${deg}°`, hint: '1 timme = 30°.' };
+                },
+                () => {
+                    const dh = randInt(1, 3), dm = randInt(15, 40);
+                    return { grade: 'Åk 5 • Beta (Tidsskillnad)', story: 'Porten öppnas kl. 12:45.', q: `Den stängs efter ${dh} tim och ${dm} min. Hur många minuter var den öppen?`, options: makeMultOptions(dh * 60 + dm, 10, 60).map(v => `${v} min`), answer: `${dh * 60 + dm} min`, hint: `1 timme = 60 minuter.` };
+                }
             ],
+            // Beta: Triangelns area, omkrets & area (B AB 53–55)
             hall_tablet: [
-                { grade: 'Åk 5 • Beta (Triangelns area)', story: 'Ovanför porten sitter en gyllene triangel.', q: 'Triangeln har basen 8 cm och höjden 5 cm. Hur stor är arean?', options: ['20 cm²', '40 cm²', '13 cm²', '26 cm²'], answer: '20 cm²', hint: 'Triangelns area = (basen · höjden) / 2 = (8 · 5) / 2.' },
-                { grade: 'Åk 5 • Beta (Triangelns area)', story: 'En stenkil i väggen är formad som en triangel.', q: 'Basen är 10 dm och höjden är 6 dm. Vad är arean?', options: ['30 dm²', '60 dm²', '16 dm²', '15 dm²'], answer: '30 dm²', hint: '(10 · 6) / 2 = 60 / 2 = 30 dm².' },
-                { grade: 'Åk 5 • Beta (Area & omkrets)', story: 'Ett rektangulärt rum har arean 48 m² och längden 8 m.', q: 'Hur brett är rummet?', options: ['6 m', '4 m', '8 m', '40 m'], answer: '6 m', hint: '8 · bredden = 48. Vilket tal gånger 8 blir 48?' },
-                { grade: 'Åk 5 • Beta (Omkrets med decimaltal)', story: 'En kvadratisk relief har sidan 2,5 dm.', q: 'Vad är reliefens omkrets?', options: ['10 dm', '6,25 dm', '5 dm', '12,5 dm'], answer: '10 dm', hint: '4 · 2,5 dm = 10 dm.' },
-                { grade: 'Åk 5 • Beta (Triangelns omkrets)', story: 'En liksidig triangel har omkretsen 27 cm.', q: 'Hur lång är varje sida?', options: ['9 cm', '3 cm', '13,5 cm', '81 cm'], answer: '9 cm', hint: 'I en liksidig triangel är alla 3 sidor lika långa: 27 / 3.' }
+                () => {
+                    const b = randInt(2, 7) * 2, h = randInt(3, 9), a = (b * h) / 2;
+                    return { grade: 'Åk 5 • Beta (Triangelns area)', story: 'Ovanför porten sitter en gyllene triangel.', q: `Basen är ${b} cm och höjden är ${h} cm. Hur stor är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${b * h} cm²`, `${b + h} cm²`, `${a + b} cm²`]), answer: `${a} cm²`, hint: `Area = (${b} · ${h}) / 2.` };
+                },
+                () => {
+                    const l = randInt(5, 12), w = randInt(3, 9), a = l * w;
+                    return { grade: 'Åk 5 • Beta (Area & omkrets)', story: `Ett rektangulärt rum har arean ${a} m² och längden ${l} m.`, q: 'Hur brett är rummet?', options: makeUniqueOptions(`${w} m`, [`${Math.max(2, w - 2)} m`, `${w + 2} m`, `${a - l} m`]), answer: `${w} m`, hint: `${l} · bredden = ${a}.` };
+                },
+                () => {
+                    const s = randInt(1, 4) + 0.5, p = s * 4;
+                    return { grade: 'Åk 5 • Beta (Omkrets med decimaltal)', story: `En kvadratisk relief har sidan ${fmtDec(s, 1)} dm.`, q: 'Vad är reliefens omkrets?', options: makeUniqueOptions(`${p} dm`, [`${fmtDec(s * s, 2)} dm`, `${s * 2} dm`, `${p + 2} dm`]), answer: `${p} dm`, hint: `4 · ${fmtDec(s, 1)} = ${p} dm.` };
+                },
+                () => {
+                    const s = randInt(4, 15), p = s * 3;
+                    return { grade: 'Åk 5 • Beta (Triangelns omkrets)', story: `En liksidig triangel har omkretsen ${p} cm.`, q: 'Hur lång är varje sida?', options: makeUniqueOptions(`${s} cm`, [`${s + 3} cm`, `${Math.max(2, s - 2)} cm`, `${p} cm`]), answer: `${s} cm`, hint: `Alla 3 sidor är lika långa: ${p} / 3.` };
+                },
+                () => {
+                    const b = randInt(3, 6) * 2, h = randInt(4, 10), a = (b * h) / 2;
+                    return { grade: 'Åk 5 • Beta (Triangelns area)', story: 'En stenkil i väggen är en triangel.', q: `Basen är ${b} dm och höjden ${h} dm. Vad är arean?`, options: makeUniqueOptions(`${a} dm²`, [`${b * h} dm²`, `${a + 6} dm²`, `${b + h} dm²`]), answer: `${a} dm²`, hint: `(${b} · ${h}) / 2 = ${a} dm².` };
+                }
             ],
+            // Beta: Koordinatsystem & statistik (B AB 23–28)
             telescope: [
-                { grade: 'Åk 5 • Beta (Koordinatsystemet)', story: 'Du ställer in teleskopet med hjälp av ett koordinatsystem.', q: 'I koordinaten (4, 7), vilket tal visar värdet på x-axeln (vågrätt)?', options: ['4', '7', '11', '3'], answer: '4', hint: 'Man går alltid längs x-axeln först (4) och sedan uppåt längs y-axeln (7).' },
-                { grade: 'Åk 5 • Beta (Median)', story: 'Du mäter ljusstyrkan hos 5 stjärnor: 3, 9, 5, 12 och 7.', q: 'Vad är medianen av dessa fem tal?', options: ['7', '5', '9', '7,2'], answer: '7', hint: 'Storleksordna talen först: 3, 5, 7, 9, 12. Medianen är talet i mitten.' },
-                { grade: 'Åk 5 • Beta (Typvärde)', story: 'Antal stjärnfall per timme var: 2, 5, 3, 5, 4, 5, 2.', q: 'Vilket är typvärdet?', options: ['5', '2', '3', '4'], answer: '5', hint: 'Typvärdet är det värde som förekommer flest gånger.' },
-                { grade: 'Åk 5 • Beta (Cirkeldiagram)', story: 'Ett cirkeldiagram visar att 1/4 av himlen täcks av moln.', q: 'Hur många procent motsvarar 1/4?', options: ['25 %', '50 %', '20 %', '40 %'], answer: '25 %', hint: 'Hela cirkeln är 100 %. 100 % / 4 = 25 %.' },
-                { grade: 'Åk 5 • Beta (Medelvärde)', story: 'Tre observationer tog 10 min, 15 min och 20 min.', q: 'Vad är medelvärdet?', options: ['15 min', '10 min', '45 min', '20 min'], answer: '15 min', hint: '(10 + 15 + 20) / 3 = 45 / 3 = 15.' }
+                () => {
+                    const x = randInt(1, 8), y = randInt(1, 8);
+                    return { grade: 'Åk 5 • Beta (Koordinatsystemet)', story: 'Du ställer in teleskopet med ett koordinatsystem.', q: `I koordinaten (${x}, ${y}), vilket tal visar värdet på x-axeln (vågrätt)?`, options: makeUniqueOptions(String(x), [String(y), String(x + y), String(Math.abs(x - y))]), answer: String(x), hint: 'Första talet är alltid x-axeln.' };
+                },
+                () => {
+                    const arr = shuffleArray([randInt(1, 3), randInt(4, 6), randInt(7, 9), randInt(10, 12), randInt(13, 15)]);
+                    const sorted = [...arr].sort((a, b) => a - b);
+                    return { grade: 'Åk 5 • Beta (Median)', story: `Ljusstyrkan hos 5 stjärnor: ${arr.join(', ')}.`, q: 'Vad är medianen av dessa fem tal?', options: makeUniqueOptions(String(sorted[2]), [String(sorted[1]), String(sorted[3]), String(sorted[0])]), answer: String(sorted[2]), hint: 'Storleksordna talen och välj det i mitten.' };
+                },
+                () => {
+                    const m = randInt(2, 8);
+                    const arr = shuffleArray([m, m, m, m + 1, Math.max(1, m - 1)]);
+                    return { grade: 'Åk 5 • Beta (Typvärde)', story: `Stjärnfall per timme: ${arr.join(', ')}.`, q: 'Vilket är typvärdet?', options: makeUniqueOptions(String(m), [String(m + 1), String(Math.max(1, m - 1)), String(m + 2)]), answer: String(m), hint: 'Typvärdet är det tal som förekommer flest gånger.' };
+                },
+                () => {
+                    const opts = [['1/4', '25 %'], ['1/2', '50 %'], ['1/5', '20 %'], ['3/4', '75 %']];
+                    const [f, p] = opts[randInt(0, opts.length - 1)];
+                    return { grade: 'Åk 5 • Beta (Cirkeldiagram)', story: `${f} av himlen täcks av moln.`, q: `Hur många procent motsvarar ${f}?`, options: shuffleArray(['20 %', '25 %', '50 %', '75 %']), answer: p, hint: 'Hela cirkeln är 100 %.' };
+                },
+                () => {
+                    const mid = randInt(8, 22), d = randInt(2, 6);
+                    return { grade: 'Åk 5 • Beta (Medelvärde)', story: `Tre observationer tog ${mid - d}, ${mid} och ${mid + d} min.`, q: 'Vad är medelvärdet?', options: makeMultOptions(mid, 1, d).map(v => `${v} min`), answer: `${mid} min`, hint: 'Addera talen och dela med 3.' };
+                }
             ],
+            // Beta: Volym & vikt – enhetsväxlingar (B AB 59–64)
             scale_altar: [
-                { grade: 'Åk 5 • Beta (Vikt i decimalform)', story: 'Balansvågen visar 1 450 gram.', q: 'Hur många kilogram (kg) är 1 450 gram?', options: ['1,45 kg', '14,5 kg', '0,145 kg', '1,045 kg'], answer: '1,45 kg', hint: 'Dela med 1 000: 1 450 / 1 000 = 1,45 kg.' },
-                { grade: 'Åk 5 • Beta (Volym i decimalform)', story: 'En bägare rymmer 0,75 liter.', q: 'Hur många deciliter (dl) är 0,75 liter?', options: ['7,5 dl', '75 dl', '0,075 dl', '750 dl'], answer: '7,5 dl', hint: 'Multiplicera med 10: 0,75 · 10 = 7,5 dl.' },
-                { grade: 'Åk 5 • Beta (Centiliter & liter)', story: 'En flaska innehåller 35 cl.', q: 'Hur många liter är 35 cl?', options: ['0,35 l', '3,5 l', '0,035 l', '350 l'], answer: '0,35 l', hint: 'Det går 100 centiliter på 1 liter.' },
-                { grade: 'Åk 5 • Beta (Räkna med decimaltal)', story: 'Du häller 0,8 liter vatten i en skål och sedan 0,45 liter till.', q: 'Hur mycket vatten är det i skålen nu?', options: ['1,25 liter', '0,53 liter', '1,15 liter', '1,35 liter'], answer: '1,25 liter', hint: '0,80 + 0,45 = 1,25.' },
-                { grade: 'Åk 5 • Beta (Multiplikation med decimaltal)', story: 'Varje guldmynt väger 0,2 kg. Du har 6 mynt.', q: 'Hur mycket väger mynten tillsammans?', options: ['1,2 kg', '0,12 kg', '12 kg', '0,8 kg'], answer: '1,2 kg', hint: '6 · 0,2 = 1,2 kg.' }
+                () => {
+                    const g = randInt(11, 49) * 50, kg = fmtDec(g / 1000, 2);
+                    return { grade: 'Åk 5 • Beta (Vikt i decimalform)', story: `Balansvågen visar ${g} gram.`, q: `Hur många kilogram (kg) är ${g} gram?`, options: makeUniqueOptions(`${kg} kg`, [`${fmtDec(g / 100, 1)} kg`, `${fmtDec(g / 10000, 3)} kg`, `${fmtDec((g + 100) / 1000, 2)} kg`]), answer: `${kg} kg`, hint: 'Dela gram med 1 000.' };
+                },
+                () => {
+                    const dl = randInt(3, 18) * 5 / 10, l = fmtDec(dl / 10, 2);
+                    return { grade: 'Åk 5 • Beta (Volym i decimalform)', story: `En bägare rymmer ${l} liter.`, q: `Hur många deciliter (dl) är ${l} liter?`, options: makeUniqueOptions(`${fmtDec(dl, 1)} dl`, [`${dl * 10} dl`, `${fmtDec(dl / 10, 2)} dl`, `${fmtDec(dl + 1, 1)} dl`]), answer: `${fmtDec(dl, 1)} dl`, hint: 'Multiplicera med 10.' };
+                },
+                () => {
+                    const cl = randInt(15, 95), l = fmtDec(cl / 100, 2);
+                    return { grade: 'Åk 5 • Beta (Centiliter & liter)', story: `En flaska innehåller ${cl} cl.`, q: `Hur många liter är ${cl} cl?`, options: makeUniqueOptions(`${l} l`, [`${fmtDec(cl / 10, 1)} l`, `${cl} l`, `${fmtDec(cl / 1000, 3)} l`]), answer: `${l} l`, hint: '100 cl = 1 liter.' };
+                },
+                () => {
+                    const a = randInt(2, 9) / 10, b = randInt(15, 65) / 100, sum = fmtDec(a + b, 2);
+                    return { grade: 'Åk 5 • Beta (Räkna med decimaltal)', story: `Du häller ${fmtDec(a, 1)} l och sedan ${fmtDec(b, 2)} l i en skål.`, q: 'Hur mycket vatten är det i skålen?', options: makeUniqueOptions(`${sum} l`, [`${fmtDec(a + b + 0.1, 2)} l`, `${fmtDec(Math.max(0.1, a + b - 0.1), 2)} l`, `${fmtDec(a + b + 0.5, 2)} l`]), answer: `${sum} l`, hint: 'Tänk tiondelar under tiondelar.' };
+                },
+                () => {
+                    const w = randInt(2, 5) / 10, n = randInt(3, 8), tot = fmtDec(w * n, 1);
+                    return { grade: 'Åk 5 • Beta (Multiplikation med decimaltal)', story: `Varje guldmynt väger ${fmtDec(w, 1)} kg. Du har ${n} mynt.`, q: 'Hur mycket väger mynten tillsammans?', options: makeUniqueOptions(`${tot} kg`, [`${fmtDec(w * n + 0.2, 1)} kg`, `${fmtDec(w * n / 10, 2)} kg`, `${fmtDec(w * n + 1, 1)} kg`]), answer: `${tot} kg`, hint: `Multiplicera ${n} med ${fmtDec(w, 1)}.` };
+                }
             ],
+            // Beta: Kort division, bråk & uppställning (B AB 31–43)
             crypt_sarcophagus: [
-                { grade: 'Åk 5 • Beta (Kort division)', story: '435 guldmynt ska delas lika i 5 kistor.', q: 'Hur många mynt hamnar i varje kista? (435 / 5)', options: ['87', '85', '97', '77'], answer: '87', hint: '400 / 5 = 80 och 35 / 5 = 7. 80 + 7 = 87.' },
-                { grade: 'Åk 5 • Beta (Bråk & blandad form)', story: 'Du hittar 7 halva guldtackor (7/2).', q: 'Skriv 7/2 i blandad form.', options: ['3 1/2', '2 1/2', '7 1/2', '3 1/7'], answer: '3 1/2', hint: 'Hur många hela (2/2) får plats i 7/2? 3 hela och 1/2 kvar.' },
-                { grade: 'Åk 5 • Beta (Division med 100)', story: 'En mur är 650 cm lång.', q: 'Vad är 650 / 100?', options: ['6,5', '65', '0,65', '65 000'], answer: '6,5', hint: 'Flytta kommatecknet två steg åt vänster.' },
-                { grade: 'Åk 5 • Beta (Subtraktion med uppställning)', story: 'Kryptan är 1 000 år gammal. En del byggdes till för 465 år sedan.', q: 'Vad är 1 000 - 465?', options: ['535', '635', '545', '645'], answer: '535', hint: '465 + 35 = 500, och 500 + 500 = 1 000. Alltså 535.' },
-                { grade: 'Åk 5 • Beta (Multiplikation med uppställning)', story: '24 rader med 15 hieroglyfer i varje rad pryder väggen.', q: 'Vad är 24 · 15?', options: ['360', '340', '290', '380'], answer: '360', hint: '24 · 10 = 240 och 24 · 5 = 120. 240 + 120 = 360.' }
+                () => {
+                    const q = randInt(24, 96), d = randInt(3, 6), n = q * d;
+                    return { grade: 'Åk 5 • Beta (Kort division)', story: `${n} guldmynt delas lika i ${d} kistor.`, q: `Vad är ${n} / ${d}?`, options: makeMultOptions(q, 2, 10), answer: String(q), hint: 'Dela hundratal, tiotal och ental stegvis.' };
+                },
+                () => {
+                    const w = randInt(2, 5), n = w * 2 + 1;
+                    return { grade: 'Åk 5 • Beta (Bråk & blandad form)', story: `Du hittar ${n} halva guldtackor (${n}/2).`, q: `Skriv ${n}/2 i blandad form.`, options: makeUniqueOptions(`${w} 1/2`, [`${w - 1} 1/2`, `${w + 1} 1/2`, `${n} 1/2`]), answer: `${w} 1/2`, hint: 'Hur många hela (2/2) får plats?' };
+                },
+                () => {
+                    const n = randInt(15, 95) * 10;
+                    return { grade: 'Åk 5 • Beta (Division med 100)', story: `En mur är ${n} cm lång.`, q: `Vad är ${n} / 100?`, options: makeUniqueOptions(fmtDec(n / 100, 1), [fmtDec(n / 10, 1), fmtDec(n / 1000, 2), String(n)]), answer: fmtDec(n / 100, 1), hint: 'Flytta kommatecknet två steg åt vänster.' };
+                },
+                () => {
+                    const b = randInt(215, 685), ans = 1000 - b;
+                    return { grade: 'Åk 5 • Beta (Subtraktion)', story: `Kryptan är 1 000 år gammal. En del är ${b} år.`, q: `Vad är 1 000 - ${b}?`, options: makeMultOptions(ans, 10, 100), answer: String(ans), hint: 'Räkna upp från det mindre talet till 1 000.' };
+                },
+                () => {
+                    const a = randInt(12, 32), b = randInt(11, 19), p = a * b;
+                    return { grade: 'Åk 5 • Beta (Multiplikation med uppställning)', story: `${a} rader med ${b} hieroglyfer pryder väggen.`, q: `Vad är ${a} · ${b}?`, options: makeMultOptions(p, a, b), answer: String(p), hint: `Dela upp: ${a} · 10 + ${a} · ${b - 10}.` };
+                }
             ],
+            // Beta: Blandade slutgåtor
             sphinx_pedestal: [
-                { grade: 'Åk 5 • Beta (Sfinxens gåta 1)', story: 'Sfinxen granskar dig med lysande ögon.', q: 'Vilket tal ligger mitt emellan 0,4 och 0,5?', options: ['0,45', '0,41', '0,045', '0,55'], answer: '0,45', hint: '0,40 och 0,50 har 0,45 precis i mitten.' },
-                { grade: 'Åk 5 • Beta (Sfinxens gåta 2)', story: 'Sfinxen ritar en triangel i sanden.', q: 'En triangel har basen 12 cm och höjden 4 cm. Vad är arean?', options: ['24 cm²', '48 cm²', '16 cm²', '32 cm²'], answer: '24 cm²', hint: '(12 · 4) / 2 = 24 cm².' },
-                { grade: 'Åk 5 • Beta (Sfinxens gåta 3)', story: 'En karta över skattkammaren är i skala 1:200.', q: 'Rummet är 5 cm brett på kartan. Hur brett är det i verkligheten?', options: ['10 m', '100 m', '2,5 m', '20 m'], answer: '10 m', hint: '5 · 200 cm = 1 000 cm = 10 m.' },
-                { grade: 'Åk 5 • Beta (Sfinxens gåta 4)', story: 'Du väger en krona som väger 2,35 kg.', q: 'Hur många gram är 2,35 kg?', options: ['2 350 g', '235 g', '23 500 g', '2 035 g'], answer: '2 350 g', hint: '2,35 · 1 000 = 2 350 g.' },
-                { grade: 'Åk 5 • Beta (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen svävar över altaret!', q: 'Vad är 3/5 skrivet i decimalform?', options: ['0,6', '0,35', '0,3', '0,5'], answer: '0,6', hint: '1/5 = 0,2. Så 3/5 = 3 · 0,2 = 0,6.' }
+                () => {
+                    const d = randInt(1, 8), ans = `0,${d}5`;
+                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: 'Sfinxen granskar dig med lysande ögon.', q: `Vilket tal ligger mitt emellan 0,${d} och 0,${d + 1}?`, options: makeUniqueOptions(ans, [`0,${d}1`, `0,0${d}5`, `0,${d + 1}5`]), answer: ans, hint: `0,${d}0 och 0,${d + 1}0 har ${ans} precis i mitten.` };
+                },
+                () => {
+                    const b = randInt(4, 8) * 2, h = randInt(3, 7), a = (b * h) / 2;
+                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: 'Sfinxen ritar en triangel i sanden.', q: `Basen är ${b} cm och höjden ${h} cm. Vad är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${b * h} cm²`, `${a + 6} cm²`, `${b + h} cm²`]), answer: `${a} cm²`, hint: '(bas · höjd) / 2.' };
+                },
+                () => {
+                    const cm = randInt(2, 9), m = cm * 2;
+                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: 'Kartan är i skala 1:200.', q: `Rummet är ${cm} cm brett på kartan. Hur brett är det i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${m / 2} m`, `${m + 4} m`]), answer: `${m} m`, hint: '1 cm = 2 m i skala 1:200.' };
+                },
+                () => {
+                    const kg = fmtDec(randInt(11, 39) / 10, 1), g = Math.round(Number(kg.replace(',', '.')) * 1000);
+                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: `Du väger en krona som väger ${kg} kg.`, q: `Hur många gram är ${kg} kg?`, options: makeUniqueOptions(`${g} g`, [`${g / 10} g`, `${g * 10} g`, `${g + 500} g`]), answer: `${g} g`, hint: 'Multiplicera kg med 1 000.' };
+                },
+                () => {
+                    const n = randInt(1, 4), dec = fmtDec(n / 5, 1);
+                    return { grade: 'Åk 5 • Beta (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen svävar!', q: `Vad är ${n}/5 skrivet i decimalform?`, options: makeUniqueOptions(dec, [`0,${n}`, `0,${n}5`, fmtDec((n + 1) / 5, 1)]), answer: dec, hint: '1/5 = 0,2.' };
+                }
             ]
         },
         6: {
+            // Gamma: Negativa tal, binära & maya, decimaltal (G AB 04–21)
             camp_map: [
-                { grade: 'Åk 6 • Gamma (Negativa tal)', story: 'Nattemperaturen i djungelbergen sjönk kraftigt.', q: 'På natten var det -4 °C. På dagen steg temperaturen med 11 grader. Hur varmt blev det?', options: ['7 °C', '15 °C', '-15 °C', '6 °C'], answer: '7 °C', hint: 'Från -4 upp till 0 är det 4 steg, och sedan 7 steg till: -4 + 11 = 7.' },
-                { grade: 'Åk 6 • Gamma (Binära talsystemet)', story: 'En gammal fältdator i tältet visar ettor och nollor.', q: 'Vilket naturligt tal motsvarar det binära talet 1011₂?', options: ['11', '9', '13', '7'], answer: '11', hint: '1·8 + 0·4 + 1·2 + 1·1 = 8 + 2 + 1 = 11.' },
-                { grade: 'Åk 6 • Gamma (Mayafolkets talsystem)', story: 'På en stentavla syns mayasymboler: två streck (5+5) och tre prickar (1+1+1).', q: 'Vilket tal visar två streck och tre prickar i mayafolkets talsystem?', options: ['13', '8', '23', '16'], answer: '13', hint: 'Varje streck är värt 5 och varje prick är värd 1.' },
-                { grade: 'Åk 6 • Gamma (Multiplikation med decimaltal)', story: 'Du köper 3,5 liter lampolja för 12 kr per liter.', q: 'Hur mycket kostar lampoljan totalt?', options: ['42 kr', '36 kr', '48 kr', '38,5 kr'], answer: '42 kr', hint: '3 · 12 = 36 och 0,5 · 12 = 6. 36 + 6 = 42.' },
-                { grade: 'Åk 6 • Gamma (Division med decimaltal)', story: 'Ett 4,5 meter långt rep ska delas i bitar som är 0,5 meter långa.', q: 'Hur många repbitar blir det?', options: ['9 bitar', '4,5 bitar', '8 bitar', '10 bitar'], answer: '9 bitar', hint: 'Hur många gånger får 0,5 plats i 4,5? (45 / 5 = 9).' }
+                () => {
+                    const neg = -randInt(2, 8), rise = randInt(6, 15), ans = neg + rise;
+                    return { grade: 'Åk 6 • Gamma (Negativa tal)', story: 'Nattemperaturen i djungelbergen sjönk.', q: `På natten var det ${neg} °C. Temperaturen steg med ${rise}°. Hur varmt blev det?`, options: makeUniqueOptions(`${ans} °C`, [`${Math.abs(neg) + rise} °C`, `${neg - rise} °C`, `${ans - 1} °C`]), answer: `${ans} °C`, hint: 'Gå först upp till 0 °C och sedan resten.' };
+                },
+                () => {
+                    const list = [['1010₂', '10'], ['1011₂', '11'], ['1100₂', '12'], ['1101₂', '13'], ['1110₂', '14'], ['1001₂', '9']];
+                    const [bin, dec] = list[randInt(0, list.length - 1)];
+                    return { grade: 'Åk 6 • Gamma (Binära talsystemet)', story: 'En gammal fältdator visar ettor och nollor.', q: `Vilket naturligt tal motsvarar det binära talet ${bin}?`, options: makeMultOptions(Number(dec), 1, 2), answer: dec, hint: 'Positionernas värde är 8, 4, 2, 1.' };
+                },
+                () => {
+                    const bars = randInt(1, 3), dots = randInt(1, 4), val = bars * 5 + dots;
+                    return { grade: 'Åk 6 • Gamma (Mayafolkets talsystem)', story: `En stentavla visar ${bars} streck och ${dots} prickar.`, q: 'Vilket tal visar symbolerna i mayafolkets talsystem?', options: makeMultOptions(val, 1, 5), answer: String(val), hint: 'Varje streck = 5 och varje prick = 1.' };
+                },
+                () => {
+                    const l = randInt(2, 5) + 0.5, p = [10, 12, 14, 16][randInt(0, 3)], tot = l * p;
+                    return { grade: 'Åk 6 • Gamma (Multiplikation med decimaltal)', story: `Du köper ${fmtDec(l, 1)} liter lampolja för ${p} kr/l.`, q: 'Hur mycket kostar lampoljan?', options: makeUniqueOptions(`${tot} kr`, [`${tot + p / 2} kr`, `${tot - p / 2} kr`, `${Math.floor(l) * p} kr`]), answer: `${tot} kr`, hint: `Räkna hela litrar + halva litern.` };
+                },
+                () => {
+                    const bits = randInt(5, 12), tot = bits * 0.5;
+                    return { grade: 'Åk 6 • Gamma (Division med decimaltal)', story: `Ett ${fmtDec(tot, 1)} m långt rep delas i 0,5 m-bitar.`, q: 'Hur många repbitar blir det?', options: makeUniqueOptions(`${bits} bitar`, [`${bits - 1} bitar`, `${bits + 1} bitar`, `${fmtDec(tot, 1)} bitar`]), answer: `${bits} bitar`, hint: 'Att dela med 0,5 är samma som att multiplicera med 2.' };
+                }
             ],
+            // Gamma: Proportionalitet, skala II, längd (G AB 44, 63–68)
             river_bridge: [
-                { grade: 'Åk 6 • Gamma (Proportionalitet)', story: 'Du ror en kanot med jämn hastighet över floden.', q: 'Du ror 300 meter på 4 minuter. Hur långt hinner du på 10 minuter med samma fart?', options: ['750 m', '600 m', '900 m', '700 m'], answer: '750 m', hint: 'På 1 minut ror du 300 / 4 = 75 m. På 10 min blir det 750 m.' },
-                { grade: 'Åk 6 • Gamma (Skala II)', story: 'På en karta är en stig 4 cm lång. I verkligheten är stigen 2 km (200 000 cm).', q: 'Vilken skala är kartan ritad i?', options: ['1:50 000', '1:5 000', '1:20 000', '1:500 000'], answer: '1:50 000', hint: 'Dela verkligheten med kartan: 200 000 / 4 = 50 000.' },
-                { grade: 'Åk 6 • Gamma (Hastighet, sträcka, tid)', story: 'Flodströmmen för en flotte framåt i 6 km/h.', q: 'Hur långt färdas flotten på 2,5 timmar?', options: ['15 km', '12 km', '18 km', '14,5 km'], answer: '15 km', hint: 'Sträcka = hastighet · tid = 6 · 2,5 = 15 km.' },
-                { grade: 'Åk 6 • Gamma (Längdenheter)', story: 'En klätterlina är 0,045 km lång.', q: 'Hur många meter är 0,045 km?', options: ['45 m', '4,5 m', '450 m', '0,45 m'], answer: '45 m', hint: '0,045 · 1 000 = 45 meter.' },
-                { grade: 'Åk 6 • Gamma (Division med tal som slutar på noll)', story: '2 400 liter vatten rinner förbi på 60 sekunder.', q: 'Hur många liter rinner förbi per sekund? (2 400 / 60)', options: ['40 liter/s', '4 liter/s', '400 liter/s', '60 liter/s'], answer: '40 liter/s', hint: 'Stryk en nolla i båda talen: 240 / 6 = 40.' }
+                () => {
+                    const perMin = randInt(40, 85), dist = perMin * 4, ans = perMin * 10;
+                    return { grade: 'Åk 6 • Gamma (Proportionalitet)', story: `Du ror ${dist} m på 4 minuter med jämn fart.`, q: 'Hur långt hinner du på 10 minuter?', options: makeUniqueOptions(`${ans} m`, [`${ans - perMin * 2} m`, `${ans + perMin * 2} m`, `${dist * 2} m`]), answer: `${ans} m`, hint: `På 1 minut ror du ${perMin} m.` };
+                },
+                () => {
+                    const speed = randInt(4, 9), hrs = randInt(2, 4) + 0.5, dist = speed * hrs;
+                    return { grade: 'Åk 6 • Gamma (Hastighet, sträcka, tid)', story: `Flotten färdas i ${speed} km/h.`, q: `Hur långt kommer den på ${fmtDec(hrs, 1)} timmar?`, options: makeUniqueOptions(`${fmtDec(dist, 1)} km`, [`${speed * Math.floor(hrs)} km`, `${fmtDec(dist + speed, 1)} km`, `${fmtDec(dist - speed / 2, 1)} km`]), answer: `${fmtDec(dist, 1)} km`, hint: 'Sträcka = hastighet · tid.' };
+                },
+                () => {
+                    const m = randInt(25, 95), km = fmtDec(m / 1000, 3);
+                    return { grade: 'Åk 6 • Gamma (Längdenheter)', story: `En klätterlina är ${km} km lång.`, q: `Hur många meter är ${km} km?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${fmtDec(m / 10, 1)} m`, `${m * 100} m`]), answer: `${m} m`, hint: 'Multiplicera km med 1 000.' };
+                },
+                () => {
+                    const k = randInt(2, 8) * 10, num = k * 60;
+                    return { grade: 'Åk 6 • Gamma (Division med nollor)', story: `${num} liter vatten rinner förbi på 60 sekunder.`, q: `Vad är ${num} / 60?`, options: makeUniqueOptions(`${k} liter/s`, [`${k / 10} liter/s`, `${k * 10} liter/s`, `${k + 20} liter/s`]), answer: `${k} liter/s`, hint: 'Stryk en nolla i båda talen.' };
+                },
+                () => {
+                    const scale = [20000, 50000, 100000][randInt(0, 2)], cm = randInt(2, 6), km = (cm * scale) / 100000;
+                    return { grade: 'Åk 6 • Gamma (Skala II)', story: `En stig är ${cm} cm på en karta i skala 1:${scale.toLocaleString('sv-SE')}.`, q: 'Hur lång är stigen i verkligheten (i km)?', options: makeUniqueOptions(`${fmtDec(km, 1)} km`, [`${fmtDec(km * 10, 1)} km`, `${fmtDec(km / 2, 2)} km`, `${fmtDec(km + 1, 1)} km`]), answer: `${fmtDec(km, 1)} km`, hint: '100 000 cm = 1 km.' };
+                }
             ],
+            // Gamma: Vinkelsumma, symmetri, spegling (G AB 58–62)
             sundial: [
-                { grade: 'Åk 6 • Gamma (Vinkelsumman i en triangel)', story: 'Solurets gnomon (visare) bildar en triangel mot basen.', q: 'Två vinklar i triangeln är 48° och 62°. Hur stor är den tredje vinkeln?', options: ['70°', '80°', '60°', '110°'], answer: '70°', hint: 'Vinkelsumman i en triangel är alltid 180°. 180 - (48 + 62) = 70°.' },
-                { grade: 'Åk 6 • Gamma (Symmetri)', story: 'På porten finns en regelbunden sexhörning (hexagon).', q: 'Hur många symmetrilinjer har en regelbunden sexhörning?', options: ['6', '3', '4', '12'], answer: '6', hint: 'En regelbunden månghörning har lika många symmetrilinjer som hörn.' },
-                { grade: 'Åk 6 • Gamma (Likbent triangel)', story: 'En triangel på soluret är likbent. Toppvinkeln är 40°.', q: 'Hur stor är var och en av de två basvinklarna?', options: ['70°', '140°', '50°', '60°'], answer: '70°', hint: '180° - 40° = 140° kvar att dela lika på två basvinklar.' },
-                { grade: 'Åk 6 • Gamma (Spegling i koordinatsystem)', story: 'En symbol ligger i punkten (3, 5) och speglas i y-axeln.', q: 'Vilka koordinater får den speglade punkten?', options: ['(-3, 5)', '(3, -5)', '(-3, -5)', '(5, 3)'], answer: '(-3, 5)', hint: 'Vid spegling i y-axeln byter x-koordinaten tecken till -3.' },
-                { grade: 'Åk 6 • Gamma (Cirkelns vinklar)', story: 'En cirkel på soluret delas i 8 lika stora sektorer.', q: 'Hur stor är medelpunktsvinkeln i varje sektor?', options: ['45°', '40°', '60°', '30°'], answer: '45°', hint: '360° / 8 = 45°.' }
+                () => {
+                    const v1 = randInt(35, 75), v2 = randInt(35, 75), v3 = 180 - v1 - v2;
+                    return { grade: 'Åk 6 • Gamma (Vinkelsumman i en triangel)', story: `Två vinklar i triangeln är ${v1}° och ${v2}°.`, q: 'Hur stor är den tredje vinkeln?', options: makeUniqueOptions(`${v3}°`, [`${v3 + 10}°`, `${Math.max(5, v3 - 10)}°`, `${180 - v1}°`]), answer: `${v3}°`, hint: 'Vinkelsumman i en triangel är alltid 180°.' };
+                },
+                () => {
+                    const shapes = [['kvadrat', 4], ['liksidig triangel', 3], ['regelbunden femhörning', 5], ['regelbunden sexhörning', 6]];
+                    const [name, s] = shapes[randInt(0, shapes.length - 1)];
+                    return { grade: 'Åk 6 • Gamma (Symmetri)', story: `På porten finns en ${name}.`, q: `Hur många symmetrilinjer har en ${name}?`, options: makeUniqueOptions(String(s), ['3', '4', '5', '6', '12']), answer: String(s), hint: 'En regelbunden månghörning har lika många symmetrilinjer som hörn.' };
+                },
+                () => {
+                    const top = randInt(2, 8) * 10, base = (180 - top) / 2;
+                    return { grade: 'Åk 6 • Gamma (Likbent triangel)', story: `Toppvinkeln i en likbent triangel är ${top}°.`, q: 'Hur stor är var och en av basvinklarna?', options: makeUniqueOptions(`${base}°`, [`${180 - top}°`, `${base + 10}°`, `${Math.max(10, base - 10)}°`]), answer: `${base}°`, hint: `(180° - ${top}°) / 2.` };
+                },
+                () => {
+                    const x = randInt(2, 7), y = randInt(2, 7);
+                    return { grade: 'Åk 6 • Gamma (Spegling)', story: `Punkten (${x}, ${y}) speglas i y-axeln.`, q: 'Vilka koordinater får den speglade punkten?', options: shuffleArray([`(-${x}, ${y})`, `(${x}, -${y})`, `(-${x}, -${y})`, `(${y}, ${x})`]), answer: `(-${x}, ${y})`, hint: 'Vid spegling i y-axeln byter x-värdet tecken.' };
+                },
+                () => {
+                    const n = [4, 6, 8, 10, 12][randInt(0, 4)], ang = 360 / n;
+                    return { grade: 'Åk 6 • Gamma (Cirkelns vinklar)', story: `En cirkel delas i ${n} lika stora sektorer.`, q: 'Hur stor är vinkeln i varje sektor?', options: makeUniqueOptions(`${ang}°`, [`${ang + 15}°`, `${Math.max(10, ang - 15)}°`, `${180 / n}°`]), answer: `${ang}°`, hint: `360° / ${n} = ${ang}°.` };
+                }
             ],
+            // Gamma: Uttryck, prioritering, mönster (G AB 46–51)
             hall_tablet: [
-                { grade: 'Åk 6 • Gamma (Numeriska uttryck / Prioritering)', story: 'En sifferkod på väggen måste räknas ut i rätt ordning.', q: 'Beräkna värdet av uttrycket: 4 + 3 · 6 - 2', options: ['20', '40', '28', '16'], answer: '20', hint: 'Multiplikation före addition och subtraktion: 4 + 18 - 2 = 20.' },
-                { grade: 'Åk 6 • Gamma (Värdet av uttryck)', story: 'En inskription lyder: 3x + 5.', q: 'Vad blir uttryckets värde om x = 4?', options: ['17', '39', '12', '27'], answer: '17', hint: '3 · 4 + 5 = 12 + 5 = 17.' },
-                { grade: 'Åk 6 • Gamma (Algebraiska uttryck)', story: 'Varje stenblock väger y kg. Du lyfter 4 block och en extra vikt på 3 kg.', q: 'Vilket uttryck beskriver den totala vikten?', options: ['4y + 3', '7y', 'y + 7', '4(y + 3)'], answer: '4y + 3', hint: '4 stycken y-block plus 3 kg skrivs 4y + 3.' },
-                { grade: 'Åk 6 • Gamma (Mönster)', story: 'Tändstickor bildar kvadrater i rad: 1 kvadrat = 4 stickor, 2 = 7 stickor, 3 = 10 stickor.', q: 'Hur många stickor behövs till figur n (allmän formel)?', options: ['3n + 1', '4n', '3n + 4', '2n + 2'], answer: '3n + 1', hint: 'Det ökar med 3 för varje figur, och börjar på 4 (3·1 + 1 = 4).' },
-                { grade: 'Åk 6 • Gamma (Parenteser)', story: 'Beräkna koden till innerdörren.', q: 'Vad är 5 · (8 - 3) + 4?', options: ['29', '41', '25', '14'], answer: '29', hint: 'Räkna parentesen först: 8 - 3 = 5. Sedan 5 · 5 + 4 = 29.' }
+                () => {
+                    const a = randInt(2, 9), b = randInt(2, 5), c = randInt(3, 8), d = randInt(1, 5);
+                    const ans = a + b * c - d;
+                    return { grade: 'Åk 6 • Gamma (Numeriska uttryck)', story: 'Räkna ut koden i rätt ordning!', q: `Beräkna: ${a} + ${b} · ${c} - ${d}`, options: makeMultOptions(ans, 2, 4), answer: String(ans), hint: 'Multiplikation före addition och subtraktion.' };
+                },
+                () => {
+                    const a = randInt(2, 6), b = randInt(1, 9), x = randInt(2, 8), ans = a * x + b;
+                    return { grade: 'Åk 6 • Gamma (Värdet av uttryck)', story: `Inskriptionen lyder: ${a}x + ${b}.`, q: `Vad blir värdet om x = ${x}?`, options: makeMultOptions(ans, a, x), answer: String(ans), hint: `${a} · ${x} + ${b}.` };
+                },
+                () => {
+                    const n = randInt(2, 6), k = randInt(2, 8);
+                    return { grade: 'Åk 6 • Gamma (Algebraiska uttryck)', story: `${n} block väger y kg styck, plus en vikt på ${k} kg.`, q: 'Vilket uttryck beskriver totala vikten?', options: shuffleArray([`${n}y + ${k}`, `${n + k}y`, `y + ${n + k}`, `${n}(y + ${k})`]), answer: `${n}y + ${k}`, hint: `${n} stycken y-block plus ${k}.` };
+                },
+                () => {
+                    const a = randInt(2, 6), b = randInt(6, 12), c = randInt(2, 5), d = randInt(1, 6);
+                    const ans = a * (b - c) + d;
+                    return { grade: 'Åk 6 • Gamma (Parenteser)', story: 'Beräkna koden till innerdörren.', q: `Vad är ${a} · (${b} - ${c}) + ${d}?`, options: makeMultOptions(ans, a, d), answer: String(ans), hint: 'Räkna parentesen först.' };
+                },
+                () => {
+                    const step = randInt(2, 5);
+                    return { grade: 'Åk 6 • Gamma (Mönster)', story: `En talföljd ökar med ${step} varje steg och startar på ${step + 1}.`, q: 'Vilken formel beskriver figur n?', options: shuffleArray([`${step}n + 1`, `${step + 1}n`, `${step}n + ${step + 1}`, `n + ${step}`]), answer: `${step}n + 1`, hint: 'Testa att sätta in n = 1 i formeln.' };
+                }
             ],
+            // Gamma: Kombinatorik, sannolikhet & medelvärde (G AB 38, 45)
             telescope: [
-                { grade: 'Åk 6 • Gamma (Kombinatorik)', story: 'Kodelåset till stjärnkikaren har 3 hjul med siffrorna 1, 2, 3, 4 på varje.', q: 'Hur många olika tresiffriga koder kan man bilda totalt?', options: ['64', '12', '24', '16'], answer: '64', hint: '4 val på första · 4 val på andra · 4 val på tredje = 4 · 4 · 4 = 64.' },
-                { grade: 'Åk 6 • Gamma (Kombinatorik - utan upprepning)', story: 'Du ska ställa 3 olika kristaller (röd, blå, grön) i rad.', q: 'På hur många olika sätt kan du ordna dem?', options: ['6 sätt', '3 sätt', '9 sätt', '12 sätt'], answer: '6 sätt', hint: '3 val till första platsen, 2 till andra, 1 till tredje: 3 · 2 · 1 = 6.' },
-                { grade: 'Åk 6 • Gamma (Sannolikhet)', story: 'I en urna ligger 3 guldkulor, 5 silverkulor och 2 bronskulor.', q: 'Hur stor är sannolikheten att dra en guldkula (svara i procent)?', options: ['30 %', '3 %', '33 %', '25 %'], answer: '30 %', hint: '3 guldkulor av totalt 10 kulor = 3/10 = 30 %.' },
-                { grade: 'Åk 6 • Gamma (Sannolikhet i bråkform)', story: 'Du kastar en vanlig sexsidig tärning.', q: 'Hur stor är sannolikheten att få en femma eller en sexa?', options: ['1/3', '1/6', '2/3', '1/2'], answer: '1/3', hint: '2 gynnsamma utfall av 6 möjliga = 2/6, vilket förkortas till 1/3.' },
-                { grade: 'Åk 6 • Gamma (Medelvärde baklänges)', story: 'Medelvärdet av 4 mätningar är 15. De tre första var 12, 14 och 16.', q: 'Vad var det fjärde mätvärdet?', options: ['18', '15', '17', '20'], answer: '18', hint: 'Summan av alla 4 måste vara 4 · 15 = 60. 60 - (12 + 14 + 16) = 18.' }
+                () => {
+                    const d = [3, 4, 5][randInt(0, 2)], ans = d * d * d;
+                    return { grade: 'Åk 6 • Gamma (Kombinatorik)', story: `Ett kodlås har 3 hjul med ${d} siffror på varje.`, q: 'Hur många olika koder kan bildas?', options: makeUniqueOptions(String(ans), [String(d * 3), String(d * d), String(ans + d)]), answer: String(ans), hint: `${d} · ${d} · ${d}.` };
+                },
+                () => {
+                    const items = [3, 4][randInt(0, 1)], ans = items === 3 ? 6 : 24;
+                    return { grade: 'Åk 6 • Gamma (Kombinatorik)', story: `Du ska ställa ${items} olika kristaller i rad.`, q: 'På hur många sätt kan du ordna dem?', options: makeUniqueOptions(`${ans} sätt`, [`${items} sätt`, `${items * items} sätt`, `${ans + 2} sätt`]), answer: `${ans} sätt`, hint: items === 3 ? '3 · 2 · 1 = 6.' : '4 · 3 · 2 · 1 = 24.' };
+                },
+                () => {
+                    const g = randInt(2, 6), tot = 10, pct = g * 10;
+                    return { grade: 'Åk 6 • Gamma (Sannolikhet)', story: `I en urna ligger ${g} guldkulor av totalt ${tot} kulor.`, q: 'Hur stor är sannolikheten att dra en guldkula (%)?', options: makeUniqueOptions(`${pct} %`, [`${g} %`, `${pct + 10} %`, `${100 - pct} %`]), answer: `${pct} %`, hint: `${g}/${tot} = ${pct} %.` };
+                },
+                () => {
+                    const mid = randInt(10, 20), target = mid * 4;
+                    const a = mid - 3, b = mid - 1, c = mid + 1, ans = target - (a + b + c);
+                    return { grade: 'Åk 6 • Gamma (Medelvärde baklänges)', story: `Medelvärdet av 4 tal är ${mid}. Tre av dem är ${a}, ${b}, ${c}.`, q: 'Vad är det fjärde talet?', options: makeMultOptions(ans, 1, 2), answer: String(ans), hint: `Summan måste vara 4 · ${mid} = ${target}.` };
+                },
+                () => {
+                    return { grade: 'Åk 6 • Gamma (Sannolikhet i bråkform)', story: 'Du kastar en vanlig sexsidig tärning.', q: 'Vad är sannolikheten att få 5 eller 6?', options: shuffleArray(['1/3', '1/6', '2/3', '1/2']), answer: '1/3', hint: '2 av 6 = 2/6 = 1/3.' };
+                }
             ],
+            // Gamma: Ekvationer & volym (G AB 52–54, 73)
             scale_altar: [
-                { grade: 'Åk 6 • Gamma (Ekvationer I)', story: 'På vänster vågskål ligger 2 lika tunga guldtackor (2x) och en 5 kg vikt. På höger ligger 19 kg.', q: 'Lös ekvationen: 2x + 5 = 19', options: ['x = 7', 'x = 12', 'x = 6', 'x = 14'], answer: 'x = 7', hint: 'Ta bort 5 från båda sidor: 2x = 14, så x = 7.' },
-                { grade: 'Åk 6 • Gamma (Ekvationer II)', story: 'Vågen balanserar exakt enligt ekvationen 3x - 4 = 17.', q: 'Vilket tal är x?', options: ['x = 7', 'x = 4,3', 'x = 21', 'x = 6'], answer: 'x = 7', hint: 'Addera 4 till båda sidor: 3x = 21, sedan 21 / 3 = 7.' },
-                { grade: 'Åk 6 • Gamma (Rätblockets volym)', story: 'En stenkista har formen av ett rätblock: längd 5 dm, bredd 3 dm, höjd 4 dm.', q: 'Hur stor är kistans volym i kubikdecimeter (liter)?', options: ['60 dm³', '12 dm³', '47 dm³', '30 dm³'], answer: '60 dm³', hint: 'Volym = längd · bredd · höjd = 5 · 3 · 4 = 60 dm³.' },
-                { grade: 'Åk 6 • Gamma (Kubens volym)', story: 'En guldkub har sidan 3 cm.', q: 'Vad är kubens volym?', options: ['27 cm³', '9 cm³', '18 cm³', '36 cm³'], answer: '27 cm³', hint: '3 · 3 · 3 = 27 cm³.' },
-                { grade: 'Åk 6 • Gamma (Ekvationer III)', story: 'Lös vågens sista balansekvation: x / 4 + 3 = 8.', q: 'Vilket tal är x?', options: ['x = 20', 'x = 5', 'x = 44', 'x = 12'], answer: 'x = 20', hint: 'x / 4 = 5, så x = 5 · 4 = 20.' }
+                () => {
+                    const a = randInt(2, 5), x = randInt(3, 12), b = randInt(2, 9), rhs = a * x + b;
+                    return { grade: 'Åk 6 • Gamma (Ekvationer I)', story: 'Vågen balanserar exakt.', q: `Lös ekvationen: ${a}x + ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 2}`, `x = ${Math.max(1, x - 2)}`, `x = ${x + a}`]), answer: `x = ${x}`, hint: `Ta bort ${b} från båda sidor först.` };
+                },
+                () => {
+                    const a = randInt(2, 4), x = randInt(4, 10), b = randInt(2, 7), rhs = a * x - b;
+                    return { grade: 'Åk 6 • Gamma (Ekvationer II)', story: 'Lös balansekvationen.', q: `Lös ekvationen: ${a}x - ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 1}`, `x = ${Math.max(1, x - 1)}`, `x = ${x + 3}`]), answer: `x = ${x}`, hint: `Addera ${b} till båda sidor först.` };
+                },
+                () => {
+                    const l = randInt(3, 7), w = randInt(2, 5), h = randInt(2, 5), v = l * w * h;
+                    return { grade: 'Åk 6 • Gamma (Rätblockets volym)', story: `En kista har måtten ${l} dm · ${w} dm · ${h} dm.`, q: 'Hur stor är volymen i dm³?', options: makeUniqueOptions(`${v} dm³`, [`${l + w + h} dm³`, `${v + l} dm³`, `${l * w} dm³`]), answer: `${v} dm³`, hint: 'Volym = längd · bredd · höjd.' };
+                },
+                () => {
+                    const s = randInt(2, 5), v = s * s * s;
+                    return { grade: 'Åk 6 • Gamma (Kubens volym)', story: `En guldkub har sidan ${s} cm.`, q: 'Vad är kubens volym?', options: makeUniqueOptions(`${v} cm³`, [`${s * s} cm³`, `${s * 6} cm³`, `${v + s} cm³`]), answer: `${v} cm³`, hint: `${s} · ${s} · ${s}.` };
+                },
+                () => {
+                    const d = [2, 3, 4, 5][randInt(0, 3)], q = randInt(3, 8), b = randInt(1, 6), x = d * q;
+                    return { grade: 'Åk 6 • Gamma (Ekvationer III)', story: 'Lös vågens sista ekvation.', q: `Lös ekvationen: x / ${d} + ${b} = ${q + b}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${q}`, `x = ${x + d}`, `x = ${Math.max(2, x - d)}`]), answer: `x = ${x}`, hint: `x / ${d} = ${q}.` };
+                }
             ],
+            // Gamma: Bråk & procent (G AB 25–40)
             crypt_sarcophagus: [
-                { grade: 'Åk 6 • Gamma (Addition av bråk)', story: 'Två skattkartor visar hur stor del av skatten som finns i kryptan: 1/3 + 1/6.', q: 'Beräkna 1/3 + 1/6 (svara i enklaste bråkform).', options: ['1/2', '2/9', '2/6', '1/9'], answer: '1/2', hint: 'Förläng 1/3 till 2/6. 2/6 + 1/6 = 3/6 = 1/2.' },
-                { grade: 'Åk 6 • Gamma (Procent - Hur stor är delen?)', story: 'En skattkista innehåller 250 guldmynt. 20 % av dem är antika.', q: 'Hur många mynt är antika?', options: ['50 mynt', '20 mynt', '25 mynt', '40 mynt'], answer: '50 mynt', hint: '10 % av 250 är 25. Då är 20 % dubbelt så mycket: 50.' },
-                { grade: 'Åk 6 • Gamma (Hur stor andel?)', story: 'Av 40 ädelstenar i kryptan är 10 stycken smaragder.', q: 'Hur många procent av stenarna är smaragder?', options: ['25 %', '10 %', '40 %', '20 %'], answer: '25 %', hint: '10 / 40 = 1/4 = 25 %.' },
-                { grade: 'Åk 6 • Gamma (Bråk, decimal & procent)', story: 'En hieroglyf visar andelen 0,15.', q: 'Skriv 0,15 i procentform och enklaste bråkform.', options: ['15 % och 3/20', '1,5 % och 1/15', '15 % och 1/5', '150 % och 3/2'], answer: '15 % och 3/20', hint: '0,15 = 15 % = 15/100, vilket förkortas med 5 till 3/20.' },
-                { grade: 'Åk 6 • Gamma (Del av antal)', story: '3/5 av kryptans 45 facklor brinner fortfarande.', q: 'Hur många facklor brinner?', options: ['27 facklor', '9 facklor', '15 facklor', '30 facklor'], answer: '27 facklor', hint: '1/5 av 45 är 9. Då är 3/5 lika med 3 · 9 = 27.' }
+                () => {
+                    const p = [10, 20, 25, 50][randInt(0, 3)], base = randInt(2, 8) * 100, ans = (p * base) / 100;
+                    return { grade: 'Åk 6 • Gamma (Procent)', story: `En kista har ${base} guldmynt. ${p} % är antika.`, q: 'Hur många mynt är antika?', options: makeUniqueOptions(`${ans} mynt`, [`${ans + 10} mynt`, `${Math.max(10, ans - 10)} mynt`, `${p} mynt`]), answer: `${ans} mynt`, hint: `10 % av ${base} är ${base / 10}.` };
+                },
+                () => {
+                    const list = [['1/3 + 1/6', '1/2'], ['1/4 + 1/4', '1/2'], ['1/2 + 1/4', '3/4'], ['1/3 + 1/3', '2/3']];
+                    const [expr, ans] = list[randInt(0, list.length - 1)];
+                    return { grade: 'Åk 6 • Gamma (Addition av bråk)', story: 'Två skattkartor visar hur stor del av skatten som finns här.', q: `Beräkna ${expr} (enklaste bråkform).`, options: shuffleArray(['1/2', '3/4', '2/3', '1/3']), answer: ans, hint: 'Gör bråken liknämniga först.' };
+                },
+                () => {
+                    const pairs = [[10, 40, '25 %'], [5, 25, '20 %'], [15, 30, '50 %'], [3, 30, '10 %']];
+                    const [part, tot, ans] = pairs[randInt(0, pairs.length - 1)];
+                    return { grade: 'Åk 6 • Gamma (Hur stor andel?)', story: `Av ${tot} ädelstenar är ${part} smaragder.`, q: 'Hur många procent är smaragder?', options: shuffleArray(['10 %', '20 %', '25 %', '50 %']), answer: ans, hint: `Skriv ${part}/${tot} som bråk och omvandla till procent.` };
+                },
+                () => {
+                    const list = [['0,15', '15 % och 3/20'], ['0,25', '25 % och 1/4'], ['0,4', '40 % och 2/5'], ['0,75', '75 % och 3/4']];
+                    const [dec, ans] = list[randInt(0, list.length - 1)];
+                    return { grade: 'Åk 6 • Gamma (Bråk, decimal & procent)', story: `En hieroglyf visar andelen ${dec}.`, q: `Skriv ${dec} i procent och enklaste bråkform.`, options: shuffleArray(list.map(x => x[1])), answer: ans, hint: 'Multiplicera decimaltalet med 100 för att få procent.' };
+                },
+                () => {
+                    const d = [4, 5][randInt(0, 1)], n = randInt(2, d - 1), mult = randInt(4, 9), tot = d * mult, ans = n * mult;
+                    return { grade: 'Åk 6 • Gamma (Del av antal)', story: `${n}/${d} av kryptans ${tot} facklor brinner.`, q: 'Hur många facklor brinner?', options: makeUniqueOptions(`${ans} facklor`, [`${mult} facklor`, `${ans + mult} facklor`, `${Math.max(2, ans - mult)} facklor`]), answer: `${ans} facklor`, hint: `1/${d} av ${tot} är ${mult}.` };
+                }
             ],
+            // Gamma: Blandade slutgåtor
             sphinx_pedestal: [
-                { grade: 'Åk 6 • Gamma (Sfinxens gåta 1)', story: 'Sfinxen talar med djup stämma.', q: 'Lös ekvationen: 4x - 7 = 25', options: ['x = 8', 'x = 4,5', 'x = 9', 'x = 7'], answer: 'x = 8', hint: '4x = 25 + 7 = 32. 32 / 4 = 8.' },
-                { grade: 'Åk 6 • Gamma (Sfinxens gåta 2)', story: 'Sfinxen pekar på en rektangel med arean 36 cm² och omkretsen 26 cm.', q: 'Vilka är rektangelns sidor?', options: ['9 cm och 4 cm', '6 cm och 6 cm', '12 cm och 3 cm', '18 cm och 2 cm'], answer: '9 cm och 4 cm', hint: '9 · 4 = 36 (area) och 9 + 4 + 9 + 4 = 26 (omkrets).' },
-                { grade: 'Åk 6 • Gamma (Sfinxens gåta 3)', story: 'Priset på en amulett sänks med 30 % från 400 kr.', q: 'Vad blir det nya priset?', options: ['280 kr', '370 kr', '120 kr', '320 kr'], answer: '280 kr', hint: '30 % av 400 kr är 120 kr. 400 - 120 = 280 kr.' },
-                { grade: 'Åk 6 • Gamma (Sfinxens gåta 4)', story: 'Beräkna uttrycket: 20 - 12 / 3 + 2 · 4', options: ['24', '10,6', '32', '16'], answer: '24', hint: 'Division och multiplikation först: 20 - 4 + 8 = 24.' },
-                { grade: 'Åk 6 • Gamma (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen är inom räckhåll!', q: 'En låda har måtten 5 cm · 4 cm · 10 cm. Hur många milliliter (ml) rymmer den?', options: ['200 ml', '20 ml', '2 000 ml', '19 ml'], answer: '200 ml', hint: 'Volymen är 200 cm³. 1 cm³ = 1 ml, alltså 200 ml.' }
+                () => {
+                    const a = randInt(3, 5), x = randInt(4, 10), b = randInt(2, 8), rhs = a * x - b;
+                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: 'Sfinxen talar med djup stämma.', q: `Lös ekvationen: ${a}x - ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 1}`, `x = ${x - 1}`, `x = ${x + 2}`]), answer: `x = ${x}`, hint: `${a}x = ${rhs + b}.` };
+                },
+                () => {
+                    const price = randInt(2, 6) * 100, pct = [20, 25, 30][randInt(0, 2)], ans = price - (price * pct) / 100;
+                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: `Priset på en amulett sänks med ${pct} % från ${price} kr.`, q: 'Vad blir det nya priset?', options: makeUniqueOptions(`${ans} kr`, [`${(price * pct) / 100} kr`, `${price - pct} kr`, `${ans + 20} kr`]), answer: `${ans} kr`, hint: `Räkna först ut ${pct} % av ${price} kr.` };
+                },
+                () => {
+                    const a = randInt(12, 24), d = randInt(2, 4), q = d * randInt(2, 5), m = randInt(2, 4), ans = a - q / d + m * 2;
+                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: 'Räkna ut uttrycket i rätt ordning.', q: `Beräkna: ${a} - ${q} / ${d} + ${m} · 2`, options: makeMultOptions(ans, 2, 4), answer: String(ans), hint: 'Division och multiplikation före addition och subtraktion.' };
+                },
+                () => {
+                    const l = randInt(3, 6), w = randInt(2, 5), h = 10, vol = l * w * h;
+                    return { grade: 'Åk 6 • Gamma (Sfinxens sista gåta)', story: `En låda har måtten ${l} cm · ${w} cm · ${h} cm.`, q: 'Hur många milliliter (ml) rymmer den?', options: makeUniqueOptions(`${vol} ml`, [`${vol / 10} ml`, `${vol * 10} ml`, `${l + w + h} ml`]), answer: `${vol} ml`, hint: '1 cm³ = 1 ml.' };
+                },
+                () => {
+                    const s1 = randInt(5, 10), s2 = randInt(3, 7), area = s1 * s2, p = 2 * (s1 + s2);
+                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: `En rektangel har arean ${area} cm² och omkretsen ${p} cm.`, q: 'Vilka är rektangelns sidor?', options: shuffleArray([`${s1} cm och ${s2} cm`, `${s1 + 1} cm och ${s2} cm`, `${s1} cm och ${s2 + 1} cm`, `${s1 + 2} cm och ${Math.max(2, s2 - 1)} cm`]), answer: `${s1} cm och ${s2} cm`, hint: `Testa vilka sidor som ger produkten ${area} och omkretsen ${p}.` };
+                }
             ]
         }
     };
-
-    // Hjälpfunktion för att generera färska, slumpmässiga uppgifter per årskurs (Alfa/Beta/Gamma)
-    // så att eleven möter nya tal varje gång spelet startas om.
-    function generateDynamicPart1Task(grade, stId) {
-        if (grade === 4) {
-            if (stId === 'camp_map') {
-                const a = randInt(120, 680), b = randInt(110, 490), sum = a + b;
-                return { grade: 'Åk 4 • Alfa (Slumpad huvudräkning)', story: 'Du räknar ihop stegen på expeditionens karta.', q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 20), answer: String(sum), hint: `Lägg ihop hundratal, tiotal och ental var för sig.` };
-            }
-            if (stId === 'river_bridge') {
-                const m = randInt(2, 9), dm = randInt(1, 9), cm = m * 100 + dm * 10;
-                return { grade: 'Åk 4 • Alfa (Slumpad längd)', story: 'Du mäter en ny planka till hängbron.', q: `Hur många cm är ${m} meter och ${dm} decimeter?`, options: [cm, cm - 10, m * 10 + dm, cm + 100].map(v => `${v} cm`), answer: `${cm} cm`, hint: '1 m = 100 cm och 1 dm = 10 cm.' };
-            }
-            if (stId === 'sundial') {
-                const h = randInt(1, 4), min = randInt(10, 50), tot = h * 60 + min;
-                return { grade: 'Åk 4 • Alfa (Slumpad tid)', story: 'Solurets skugga mäter vandringens tid.', q: `Hur många minuter är ${h} timmar och ${min} minuter?`, options: makeMultOptions(tot, 10, 60).map(v => `${v} min`), answer: `${tot} min`, hint: `1 timme = 60 min. ${h} · 60 + ${min} = ${tot}.` };
-            }
-            if (stId === 'hall_tablet') {
-                const s1 = randInt(4, 12), s2 = randInt(3, 9), omkr = 2 * (s1 + s2);
-                return { grade: 'Åk 4 • Alfa (Slumpad omkrets)', story: 'En stenplatta lyser på golvet i förhallen.', q: `En rektangel har sidorna ${s1} m och ${s2} m. Vad är omkretsen?`, options: [omkr, s1 * s2, s1 + s2, omkr + 4].map(v => `${v} m`), answer: `${omkr} m`, hint: `Omkrets = ${s1} + ${s2} + ${s1} + ${s2}.` };
-            }
-            const x = randInt(3, 9), y = randInt(3, 9), prod = x * y;
-            return { grade: 'Åk 4 • Alfa (Slumpad multiplikation)', story: 'En gammal inskription lyser på väggen.', q: `Vad är ${x} · ${y}?`, options: makeMultOptions(prod, x, y), answer: String(prod), hint: `${x} grupper av ${y} blir ${prod}.` };
-        }
-        if (grade === 5) {
-            if (stId === 'river_bridge') {
-                const cm = randInt(3, 9), skala = [100, 200, 500][randInt(0, 2)], m = (cm * skala) / 100;
-                return { grade: 'Åk 5 • Beta (Slumpad skala)', story: 'Du mäter bron på en ny ritning.', q: `I skala 1:${skala} är bron ${cm} cm på kartan. Hur lång är den i verkligheten?`, options: [m, m * 10, m / 2, m + 5].map(v => `${v} m`), answer: `${m} m`, hint: `${cm} · ${skala} cm = ${cm * skala} cm = ${m} m.` };
-            }
-            if (stId === 'hall_tablet') {
-                const b = randInt(2, 6) * 2, h = randInt(3, 9), area = (b * h) / 2;
-                return { grade: 'Åk 5 • Beta (Slumpad triangelarea)', story: 'En gyllene triangel pryder väggen.', q: `En triangel har basen ${b} cm och höjden ${h} cm. Vad är arean?`, options: [area, b * h, b + h, area + b].map(v => `${v} cm²`), answer: `${area} cm²`, hint: `Area = (${b} · ${h}) / 2 = ${area} cm².` };
-            }
-            if (stId === 'scale_altar') {
-                const g = randInt(11, 39) * 50, kg = (g / 1000).toString().replace('.', ',');
-                return { grade: 'Åk 5 • Beta (Slumpad vikt)', story: 'Balansvågen visar vikten på en guldtacka.', q: `Hur många kilogram (kg) är ${g} gram?`, options: [kg, (g / 100).toString().replace('.', ','), (g / 10000).toString().replace('.', ','), ((g + 100) / 1000).toString().replace('.', ',')].map(v => `${v} kg`), answer: `${kg} kg`, hint: 'Dela gram med 1 000 för att få kilogram.' };
-            }
-            const a = randInt(1, 9) / 10, b = randInt(1, 9) / 10, sum = Math.round((a + b) * 10) / 10;
-            return { grade: 'Åk 5 • Beta (Slumpade decimaltal)', story: 'Du mäter två kristaller i templet.', q: `Vad är ${a.toString().replace('.', ',')} + ${b.toString().replace('.', ',')}?`, options: [sum, sum + 0.1, Math.max(0.1, sum - 0.1), sum + 1].map(v => v.toFixed(1).replace('.', ',')), answer: sum.toFixed(1).replace('.', ','), hint: 'Lägg ihop tiondelarna.' };
-        }
-        // Åk 6 • Gamma
-        if (stId === 'hall_tablet') {
-            const x = randInt(2, 8), a = randInt(2, 5), b = randInt(1, 9), val = a * x + b;
-            return { grade: 'Åk 6 • Gamma (Slumpat uttryck)', story: 'En algebraisk kod glöder på stentavlan.', q: `Vad blir värdet av ${a}x + ${b} om x = ${x}?`, options: makeMultOptions(val, a, x), answer: String(val), hint: `${a} · ${x} + ${b} = ${a * x} + ${b} = ${val}.` };
-        }
-        if (stId === 'scale_altar') {
-            const x = randInt(3, 12), a = randInt(2, 4), b = randInt(2, 9), rhs = a * x + b;
-            return { grade: 'Åk 6 • Gamma (Slumpad ekvation)', story: 'Vågen kräver att du löser ekvationen.', q: `Lös ekvationen: ${a}x + ${b} = ${rhs}`, options: [x, x + 2, Math.max(1, x - 2), x + a].map(v => `x = ${v}`), answer: `x = ${x}`, hint: `Ta bort ${b} från båda sidor: ${a}x = ${rhs - b}.` };
-        }
-        if (stId === 'sundial') {
-            const v1 = randInt(30, 75), v2 = randInt(30, 75), v3 = 180 - v1 - v2;
-            return { grade: 'Åk 6 • Gamma (Slumpad vinkelsumma)', story: 'Solurets skugga bildar en triangel.', q: `Två vinklar i en triangel är ${v1}° och ${v2}°. Hur stor är den tredje vinkeln?`, options: [v3, v3 + 10, Math.max(5, v3 - 10), 180 - v1].map(v => `${v}°`), answer: `${v3}°`, hint: `Vinkelsumman i en triangel är 180°: 180° - (${v1}° + ${v2}°).` };
-        }
-        const pct = [10, 20, 25, 50][randInt(0, 3)], base = randInt(2, 8) * 100, ans = (pct * base) / 100;
-        return { grade: 'Åk 6 • Gamma (Slumpad procent)', story: 'En del av skatten är märkt med procent.', q: `Vad är ${pct} % av ${base}?`, options: makeMultOptions(ans, 10, pct), answer: String(ans), hint: `10 % av ${base} är ${base / 10}.` };
-    }
 
     const stationIds = [
         'camp_map', 'river_bridge', 'sundial', 'hall_tablet',
@@ -1044,30 +1832,22 @@ function buildPart1Tasks(gradeChoice) {
     ];
     const tasks = {};
     stationIds.forEach(stId => {
-        let pool = [];
         const pickedGrade = (gradeChoice === 4 || gradeChoice === 5 || gradeChoice === 6)
             ? gradeChoice
-            : [4, 5, 6][randInt(0, 2)];
+            : null;
 
-        if (gradeChoice === 4 || gradeChoice === 5 || gradeChoice === 6) {
-            pool = [...LINJAL_TASK_BANKS[gradeChoice][stId]];
+        if (pickedGrade) {
+            const gens = shuffleArray(generators[pickedGrade][stId]);
+            tasks[stId] = gens.slice(0, 5).map(fn => fn());
         } else {
-            pool = [
-                ...LINJAL_TASK_BANKS[4][stId],
-                ...LINJAL_TASK_BANKS[5][stId],
-                ...LINJAL_TASK_BANKS[6][stId]
-            ];
+            // Blandad 4–6: plocka slumpade uppgifter från alla tre nivåer (Alfa, Beta, Gamma)
+            const allGens = shuffleArray([
+                ...generators[4][stId],
+                ...generators[5][stId],
+                ...generators[6][stId]
+            ]);
+            tasks[stId] = allGens.slice(0, 5).map(fn => fn());
         }
-
-        // Blanda banken och byt ut 2 av de 5 uppgifterna mot helt nyskapade, slumpade tal
-        const chosen = shuffleArray(pool).slice(0, 3);
-        const dyn1 = generateDynamicPart1Task(pickedGrade, stId);
-        const dyn2 = generateDynamicPart1Task(pickedGrade, stId);
-
-        tasks[stId] = shuffleArray([...chosen, dyn1, dyn2]).map(t => ({
-            ...t,
-            options: shuffleArray(t.options)
-        }));
     });
     return tasks;
 }
@@ -1450,6 +2230,7 @@ function openAdventureSetup(adv) {
 
 function returnToHub() {
     stopAllTimersAndAnims();
+    C64AdventureMusic.stop();
     gameState.inHub = true;
     gameState.paused = true;
     ['setupPart1Modal', 'setupPart2Modal', 'dialogModal', 'mathModal', 'timedQuizModal', 'snakeModal', 'trapAnimModal', 'linjal_crocModal', 'quizFailModal', 'helpModal', 'victoryModal'].forEach(id => {
@@ -1478,7 +2259,7 @@ function startPart1(gradeChoice) {
     gameState.currentRoom = 'camp';
     gameState.score = 0;
     gameState.solvedCount = 0;
-    gameState.totalTasks = 30;
+    gameState.totalTasks = 40;
     gameState.startTime = Date.now();
     gameState.paused = false;
     gameState.inventory = [];
@@ -1518,7 +2299,7 @@ function startPart2() {
     gameState.currentRoom = 'camp';
     gameState.score = 0;
     gameState.solvedCount = 0;
-    gameState.totalTasks = 18;
+    gameState.totalTasks = 30;
     gameState.startTime = Date.now();
     gameState.paused = false;
     gameState.inventory = [];
@@ -1896,8 +2677,16 @@ function startTimedQuiz() {
     quizTimerInterval = setInterval(() => {
         quizState.timeLeft = Math.max(0, quizState.timeLeft - 0.1);
         const pct = (quizState.timeLeft / quizState.totalTime) * 100;
+        const bar = document.getElementById('quizTimerBar');
         document.getElementById('quizTimerText').textContent = `${Math.ceil(quizState.timeLeft)} s`;
-        document.getElementById('quizTimerBar').style.width = `${pct}%`;
+        bar.style.width = `${pct}%`;
+        if (pct > 55) {
+            bar.className = 'h-full bg-emerald-500 transition-all duration-100';
+        } else if (pct > 25) {
+            bar.className = 'h-full bg-amber-400 transition-all duration-100';
+        } else {
+            bar.className = 'h-full bg-rose-500 transition-all duration-100';
+        }
         if (quizState.timeLeft <= 0) {
             finishTimedQuiz();
         }
