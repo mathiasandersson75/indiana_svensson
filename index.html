@@ -1218,8 +1218,7 @@ function buildPart2Tasks() {
 }
 
 function buildPart1Tasks(gradeChoice) {
-    // Dynamiska uppgiftsgeneratorer baserade på arbetsbladen i Alfa (Åk 4), Beta (Åk 5) & Gamma (Åk 6)
-    // från https://www.matematikabg.se/larare/Arbetsblad.html
+    // Dynamiska uppgiftsgeneratorer för åk 4, åk 5 och åk 6.
     // Alla 5 uppgifter per station skapas med nya slumpmässiga tal varje gång spelet startas.
 
     function makeUniqueOptions(correct, candidates) {
@@ -1241,7 +1240,7 @@ function buildPart1Tasks(gradeChoice) {
 
     const generators = {
         4: {
-            // Alfa: Taluppfattning & huvudräkning (A AB 01–21)
+            // Taluppfattning & huvudräkning
             camp_map: [
                 () => {
                     const th = randInt(1, 8), h = randInt(1, 9), t = randInt(1, 9), e = randInt(1, 9);
@@ -1249,578 +1248,578 @@ function buildPart1Tasks(gradeChoice) {
                     const pos = randInt(0, 2);
                     const vals = [h * 100, t * 10, th * 1000];
                     const digits = [h, t, th];
-                    return { grade: 'Åk 4 • Alfa (Siffrors värde)', story: 'Professor Andersson pekar på koordinaterna på sin expeditionskarta.', q: `Vilket värde har siffran ${digits[pos]} i talet ${th} ${h}${t}${e}?`, options: makeUniqueOptions(vals[pos], [digits[pos] * 10, digits[pos] * 100, digits[pos] * 1000, digits[pos]]), answer: String(vals[pos]), hint: 'Räkna från höger: ental, tiotal, hundratal, tusental.' };
+                    return { grade: 'Åk 4 • Siffrors värde', story: 'Professor Andersson pekar på koordinaterna på sin expeditionskarta.', q: `Vilket värde har siffran ${digits[pos]} i talet ${th} ${h}${t}${e}?`, options: makeUniqueOptions(vals[pos], [digits[pos] * 10, digits[pos] * 100, digits[pos] * 1000, digits[pos]]), answer: String(vals[pos]), hint: 'Räkna från höger: ental, tiotal, hundratal, tusental.' };
                 },
                 () => {
                     const a = randInt(12, 68) * 10, b = randInt(11, 49) * 10, sum = a + b;
-                    return { grade: 'Åk 4 • Alfa (Huvudräkning)', story: 'Ni räknar stegen från tältet till djungelstigen.', q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 100), answer: String(sum), hint: 'Addera hundratalen och tiotalen var för sig.' };
+                    return { grade: 'Åk 4 • Huvudräkning', story: 'Ni räknar stegen från tältet till djungelstigen.', q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 100), answer: String(sum), hint: 'Addera hundratalen och tiotalen var för sig.' };
                 },
                 () => {
                     const a = randInt(4, 12), b = randInt(3, 9), prod = a * b;
-                    return { grade: 'Åk 4 • Alfa (Multiplikationstabellerna)', story: 'Ni packar proviantlådor inför vandringen.', q: `Det ligger ${b} konserver i varje låda. Hur många finns i ${a} lådor?`, options: makeMultOptions(prod, a, b), answer: String(prod), hint: `${a} · ${b} = ${prod}.` };
+                    return { grade: 'Åk 4 • Multiplikationstabellerna', story: 'Ni packar proviantlådor inför vandringen.', q: `Det ligger ${b} konserver i varje låda. Hur många finns i ${a} lådor?`, options: makeMultOptions(prod, a, b), answer: String(prod), hint: `${a} · ${b} = ${prod}.` };
                 },
                 () => {
                     const d = randInt(3, 6), q = randInt(4, 9), r = randInt(1, d - 1), n = d * q + r;
-                    return { grade: 'Åk 4 • Alfa (Division med rest)', story: `Ni delar upp ${n} facklor lika mellan ${d} ryggsäckar.`, q: `Hur många facklor blir över i rest när ${n} delas med ${d}?`, options: makeUniqueOptions(r, [0, 1, 2, 3, d - 1, r + 1]), answer: String(r), hint: `${d} · ${q} = ${d * q}. Räkna hur mycket som är kvar upp till ${n}.` };
+                    return { grade: 'Åk 4 • Division med rest', story: `Ni delar upp ${n} facklor lika mellan ${d} ryggsäckar.`, q: `Hur många facklor blir över i rest när ${n} delas med ${d}?`, options: makeUniqueOptions(r, [0, 1, 2, 3, d - 1, r + 1]), answer: String(r), hint: `${d} · ${q} = ${d * q}. Räkna hur mycket som är kvar upp till ${n}.` };
                 },
                 () => {
                     const th = randInt(2, 9), h = randInt(1, 9), e = randInt(1, 9);
                     const ans = `${th} ${h}0${e}`;
-                    return { grade: 'Åk 4 • Alfa (Skriv med siffror)', story: 'En gammal steninskription anger templets byggår.', q: `Skriv "${th} tusen ${h}hundra och ${e}" med siffror.`, options: makeUniqueOptions(ans, [`${th} ${h}${e}0`, `${th}0 ${h}0${e}`, `${h}${e}${th}`]), answer: ans, hint: `${th} tusental, ${h} hundratal, 0 tiotal och ${e} ental.` };
+                    return { grade: 'Åk 4 • Skriv med siffror', story: 'En gammal steninskription anger templets byggår.', q: `Skriv "${th} tusen ${h}hundra och ${e}" med siffror.`, options: makeUniqueOptions(ans, [`${th} ${h}${e}0`, `${th}0 ${h}0${e}`, `${h}${e}${th}`]), answer: ans, hint: `${th} tusental, ${h} hundratal, 0 tiotal och ${e} ental.` };
                 }
             ],
-            // Alfa: Geometri & längdenheter (A AB 61–66)
+            // Geometri & längdenheter
             river_bridge: [
                 () => {
                     const m = randInt(2, 9), dm = randInt(1, 9), cm = m * 100 + dm * 10;
-                    return { grade: 'Åk 4 • Alfa (Längdenheter)', story: 'Du mäter plankorna som behövs till hängbron.', q: `Hur många centimeter (cm) är ${m} meter och ${dm} decimeter?`, options: makeUniqueOptions(`${cm} cm`, [`${m * 10 + dm} cm`, `${cm * 10} cm`, `${m * 100 + dm} cm`]), answer: `${cm} cm`, hint: '1 meter = 100 cm och 1 decimeter = 10 cm.' };
+                    return { grade: 'Åk 4 • Längdenheter', story: 'Du mäter plankorna som behövs till hängbron.', q: `Hur många centimeter (cm) är ${m} meter och ${dm} decimeter?`, options: makeUniqueOptions(`${cm} cm`, [`${m * 10 + dm} cm`, `${cm * 10} cm`, `${m * 100 + dm} cm`]), answer: `${cm} cm`, hint: '1 meter = 100 cm och 1 decimeter = 10 cm.' };
                 },
                 () => {
                     const km = randInt(1, 6), m = randInt(1, 9) * 100, tot = km * 1000 + m;
-                    return { grade: 'Åk 4 • Alfa (Kilometer & meter)', story: 'Floden slingrar sig långt genom regnskogen.', q: `Hur många meter är ${km} km och ${m} m?`, options: makeUniqueOptions(`${tot} m`, [`${km * 100 + m / 10} m`, `${tot * 10} m`, `${km * 1000 + m / 10} m`]), answer: `${tot} m`, hint: '1 kilometer = 1 000 meter.' };
+                    return { grade: 'Åk 4 • Kilometer & meter', story: 'Floden slingrar sig långt genom regnskogen.', q: `Hur många meter är ${km} km och ${m} m?`, options: makeUniqueOptions(`${tot} m`, [`${km * 100 + m / 10} m`, `${tot * 10} m`, `${km * 1000 + m / 10} m`]), answer: `${tot} m`, hint: '1 kilometer = 1 000 meter.' };
                 },
                 () => {
                     const cm = randInt(2, 12), mm = cm * 10 + 5;
-                    return { grade: 'Åk 4 • Alfa (Centimeter & millimeter)', story: 'Repets tjocklek avgör om det håller.', q: `Hur många millimeter (mm) är ${cm},5 cm?`, options: makeUniqueOptions(`${mm} mm`, [`${mm * 10} mm`, `${cm * 10} mm`, `${cm}05 mm`]), answer: `${mm} mm`, hint: 'Det går 10 millimeter på 1 centimeter.' };
+                    return { grade: 'Åk 4 • Centimeter & millimeter', story: 'Repets tjocklek avgör om det håller.', q: `Hur många millimeter (mm) är ${cm},5 cm?`, options: makeUniqueOptions(`${mm} mm`, [`${mm * 10} mm`, `${cm * 10} mm`, `${cm}05 mm`]), answer: `${mm} mm`, hint: 'Det går 10 millimeter på 1 centimeter.' };
                 },
                 () => {
                     const len = randInt(15, 65), tot = len * 10;
-                    return { grade: 'Åk 4 • Alfa (Multiplikation med 10)', story: 'Du lägger ut 10 lika långa träplankor efter varandra.', q: `Varje planka är ${len} cm lång. Hur lång blir hela raden?`, options: makeUniqueOptions(`${tot} cm`, [`${tot * 10} cm`, `${len + 10} cm`, `${len * 100 - 10} cm`]), answer: `${tot} cm`, hint: 'När du multiplicerar med 10 flyttas siffrorna ett steg åt vänster.' };
+                    return { grade: 'Åk 4 • Multiplikation med 10', story: 'Du lägger ut 10 lika långa träplankor efter varandra.', q: `Varje planka är ${len} cm lång. Hur lång blir hela raden?`, options: makeUniqueOptions(`${tot} cm`, [`${tot * 10} cm`, `${len + 10} cm`, `${len * 100 - 10} cm`]), answer: `${tot} cm`, hint: 'När du multiplicerar med 10 flyttas siffrorna ett steg åt vänster.' };
                 },
                 () => {
                     const h = randInt(2, 8), t = randInt(1, 9), e = randInt(1, 9), n = h * 100 + t * 10 + e;
                     const rounded = t >= 5 ? (h + 1) * 100 : h * 100;
-                    return { grade: 'Åk 4 • Alfa (Avrundning)', story: 'Flodens djup mäts med en lodlina.', q: `Avrunda ${n} cm till närmaste hundratal.`, options: makeUniqueOptions(`${rounded} cm`, [`${h * 100} cm`, `${(h + 1) * 100} cm`, `${h * 100 + t * 10} cm`]), answer: `${rounded} cm`, hint: 'Titta på tiotalssiffran: 5 eller större avrundas uppåt.' };
+                    return { grade: 'Åk 4 • Avrundning', story: 'Flodens djup mäts med en lodlina.', q: `Avrunda ${n} cm till närmaste hundratal.`, options: makeUniqueOptions(`${rounded} cm`, [`${h * 100} cm`, `${(h + 1) * 100} cm`, `${h * 100 + t * 10} cm`]), answer: `${rounded} cm`, hint: 'Titta på tiotalssiffran: 5 eller större avrundas uppåt.' };
                 }
             ],
-            // Alfa: Tid (A AB 38–44)
+            // Tid
             sundial: [
                 () => {
                     const h = randInt(1, 4), m = randInt(10, 50), tot = h * 60 + m;
-                    return { grade: 'Åk 4 • Alfa (Enheter för tid)', story: 'Timglaset vid tempelporten rinner långsamt.', q: `Hur många minuter är ${h} timmar och ${m} minuter?`, options: makeMultOptions(tot, 10, 60).map(v => `${v} min`), answer: `${tot} min`, hint: `1 timme = 60 min. ${h} · 60 = ${h * 60}.` };
+                    return { grade: 'Åk 4 • Enheter för tid', story: 'Timglaset vid tempelporten rinner långsamt.', q: `Hur många minuter är ${h} timmar och ${m} minuter?`, options: makeMultOptions(tot, 10, 60).map(v => `${v} min`), answer: `${tot} min`, hint: `1 timme = 60 min. ${h} · 60 = ${h * 60}.` };
                 },
                 () => {
                     const m = randInt(2, 6), s = m * 60;
-                    return { grade: 'Åk 4 • Alfa (Sekunder & minuter)', story: 'Du räknar pulsslagen vid soluret.', q: `Hur många sekunder går det på ${m} minuter?`, options: makeUniqueOptions(`${s} s`, [`${s + 60} s`, `${s - 60} s`, `${m * 100} s`]), answer: `${s} s`, hint: '1 minut = 60 sekunder.' };
+                    return { grade: 'Åk 4 • Sekunder & minuter', story: 'Du räknar pulsslagen vid soluret.', q: `Hur många sekunder går det på ${m} minuter?`, options: makeUniqueOptions(`${s} s`, [`${s + 60} s`, `${s - 60} s`, `${m * 100} s`]), answer: `${s} s`, hint: '1 minut = 60 sekunder.' };
                 },
                 () => {
                     const d = randInt(2, 4), h = d * 24;
-                    return { grade: 'Åk 4 • Alfa (Dygnets timmar)', story: 'Det tog lång tid för byggmästarna att resa templet.', q: `Hur många timmar är ${d} dygn?`, options: makeUniqueOptions(`${h} timmar`, [`${h + 12} timmar`, `${h - 12} timmar`, `${d * 12} timmar`]), answer: `${h} timmar`, hint: 'Ett dygn har 24 timmar.' };
+                    return { grade: 'Åk 4 • Dygnets timmar', story: 'Det tog lång tid för byggmästarna att resa templet.', q: `Hur många timmar är ${d} dygn?`, options: makeUniqueOptions(`${h} timmar`, [`${h + 12} timmar`, `${h - 12} timmar`, `${d * 12} timmar`]), answer: `${h} timmar`, hint: 'Ett dygn har 24 timmar.' };
                 },
                 () => {
                     const sh = randInt(8, 13), sm = 40, addM = randInt(30, 50);
                     const totalMin = sh * 60 + sm + addM;
                     const eh = Math.floor(totalMin / 60), em = totalMin % 60;
                     const ans = `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
-                    return { grade: 'Åk 4 • Alfa (Räkna med tid)', story: 'En solförmörkelse ska inträffa snart.', q: `Klockan är ${String(sh).padStart(2, '0')}:${sm}. Vad är klockan om ${addM} minuter?`, options: makeUniqueOptions(ans, [`${String(eh).padStart(2, '0')}:${String((em + 10) % 60).padStart(2, '0')}`, `${String(eh + 1).padStart(2, '0')}:${String(em).padStart(2, '0')}`, `${sh}:${sm + addM}`]), answer: ans, hint: 'Räkna först upp till nästa heltimme (20 min) och lägg till resten.' };
+                    return { grade: 'Åk 4 • Räkna med tid', story: 'En solförmörkelse ska inträffa snart.', q: `Klockan är ${String(sh).padStart(2, '0')}:${sm}. Vad är klockan om ${addM} minuter?`, options: makeUniqueOptions(ans, [`${String(eh).padStart(2, '0')}:${String((em + 10) % 60).padStart(2, '0')}`, `${String(eh + 1).padStart(2, '0')}:${String(em).padStart(2, '0')}`, `${sh}:${sm + addM}`]), answer: ans, hint: 'Räkna först upp till nästa heltimme (20 min) och lägg till resten.' };
                 },
                 () => {
                     const durH = randInt(1, 2), durM = randInt(15, 45);
-                    return { grade: 'Åk 4 • Alfa (Räkna med tid)', story: 'Solurets skugga visar när expeditionen startade.', q: `Ni gick i ${durH * 60 + durM} minuter. Hur många timmar och minuter är det?`, options: makeUniqueOptions(`${durH} tim ${durM} min`, [`${durH + 1} tim ${durM} min`, `${durH} tim ${Math.max(5, durM - 10)} min`, `${durH} tim ${durM + 10} min`]), answer: `${durH} tim ${durM} min`, hint: 'Dela upp i hela 60-minutersblock.' };
+                    return { grade: 'Åk 4 • Räkna med tid', story: 'Solurets skugga visar när expeditionen startade.', q: `Ni gick i ${durH * 60 + durM} minuter. Hur många timmar och minuter är det?`, options: makeUniqueOptions(`${durH} tim ${durM} min`, [`${durH + 1} tim ${durM} min`, `${durH} tim ${Math.max(5, durM - 10)} min`, `${durH} tim ${durM + 10} min`]), answer: `${durH} tim ${durM} min`, hint: 'Dela upp i hela 60-minutersblock.' };
                 }
             ],
-            // Alfa: Geometri – omkrets, area, former (A AB 67–69)
+            // Geometri – omkrets, area, former
             hall_tablet: [
                 () => {
                     const s1 = randInt(4, 12), s2 = randInt(3, 9), p = 2 * (s1 + s2);
-                    return { grade: 'Åk 4 • Alfa (Omkrets)', story: 'En rektangulär stenplatta i golvet lyser svagt.', q: `En rektangel har sidorna ${s1} m och ${s2} m. Hur stor är omkretsen?`, options: makeUniqueOptions(`${p} m`, [`${s1 * s2} m`, `${s1 + s2} m`, `${p + 4} m`]), answer: `${p} m`, hint: `Omkretsen är runt om hela figuren: ${s1} + ${s2} + ${s1} + ${s2}.` };
+                    return { grade: 'Åk 4 • Omkrets', story: 'En rektangulär stenplatta i golvet lyser svagt.', q: `En rektangel har sidorna ${s1} m och ${s2} m. Hur stor är omkretsen?`, options: makeUniqueOptions(`${p} m`, [`${s1 * s2} m`, `${s1 + s2} m`, `${p + 4} m`]), answer: `${p} m`, hint: `Omkretsen är runt om hela figuren: ${s1} + ${s2} + ${s1} + ${s2}.` };
                 },
                 () => {
                     const s1 = randInt(4, 10), s2 = randInt(3, 9), a = s1 * s2;
-                    return { grade: 'Åk 4 • Alfa (Area)', story: 'Du räknar rutorna i ett mosaikmönster.', q: `En rektangel är ${s1} cm lång och ${s2} cm bred. Hur stor är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${2 * (s1 + s2)} cm²`, `${s1 + s2} cm²`, `${a + s1} cm²`]), answer: `${a} cm²`, hint: `Area = basen · höjden (${s1} · ${s2}).` };
+                    return { grade: 'Åk 4 • Area', story: 'Du räknar rutorna i ett mosaikmönster.', q: `En rektangel är ${s1} cm lång och ${s2} cm bred. Hur stor är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${2 * (s1 + s2)} cm²`, `${s1 + s2} cm²`, `${a + s1} cm²`]), answer: `${a} cm²`, hint: `Area = basen · höjden (${s1} · ${s2}).` };
                 },
                 () => {
                     const s = randInt(4, 12), p = s * 4;
-                    return { grade: 'Åk 4 • Alfa (Kvadratens sida)', story: 'Ett kvadratiskt altare har en tydlig kant.', q: `En kvadrat har omkretsen ${p} cm. Hur lång är varje sida?`, options: makeUniqueOptions(`${s} cm`, [`${s * 2} cm`, `${Math.max(2, s - 2)} cm`, `${s + 3} cm`]), answer: `${s} cm`, hint: `Alla 4 sidor är lika långa: ${p} / 4.` };
+                    return { grade: 'Åk 4 • Kvadratens sida', story: 'Ett kvadratiskt altare har en tydlig kant.', q: `En kvadrat har omkretsen ${p} cm. Hur lång är varje sida?`, options: makeUniqueOptions(`${s} cm`, [`${s * 2} cm`, `${Math.max(2, s - 2)} cm`, `${s + 3} cm`]), answer: `${s} cm`, hint: `Alla 4 sidor är lika långa: ${p} / 4.` };
                 },
                 () => {
                     const shapes = [['trehörning (triangel)', 3], ['fyrhörning', 4], ['femhörning (pentagon)', 5], ['sexhörning (hexagon)', 6]];
                     const [name, c] = shapes[randInt(0, shapes.length - 1)];
-                    return { grade: 'Åk 4 • Alfa (Geometriska former)', story: 'Du studerar symbolerna ovanför porten.', q: `Hur många hörn har en ${name}?`, options: makeUniqueOptions(`${c} hörn`, ['3 hörn', '4 hörn', '5 hörn', '6 hörn']), answer: `${c} hörn`, hint: 'Namnet talar om antalet hörn och sidor.' };
+                    return { grade: 'Åk 4 • Geometriska former', story: 'Du studerar symbolerna ovanför porten.', q: `Hur många hörn har en ${name}?`, options: makeUniqueOptions(`${c} hörn`, ['3 hörn', '4 hörn', '5 hörn', '6 hörn']), answer: `${c} hörn`, hint: 'Namnet talar om antalet hörn och sidor.' };
                 },
                 () => {
                     const s = randInt(3, 9), a = s * s;
-                    return { grade: 'Åk 4 • Alfa (Kvadratens area)', story: 'En guldkakelplatta har formen av en kvadrat.', q: `Varje sida på kvadraten är ${s} dm. Vad är arean?`, options: makeUniqueOptions(`${a} dm²`, [`${s * 4} dm²`, `${s * 2} dm²`, `${a + s} dm²`]), answer: `${a} dm²`, hint: `${s} · ${s} = ${a} dm².` };
+                    return { grade: 'Åk 4 • Kvadratens area', story: 'En guldkakelplatta har formen av en kvadrat.', q: `Varje sida på kvadraten är ${s} dm. Vad är arean?`, options: makeUniqueOptions(`${a} dm²`, [`${s * 4} dm²`, `${s * 2} dm²`, `${a + s} dm²`]), answer: `${a} dm²`, hint: `${s} · ${s} = ${a} dm².` };
                 }
             ],
-            // Alfa: Statistik, medelvärde & begrepp (A AB 19, 45–46)
+            // Statistik, medelvärde & begrepp
             telescope: [
                 () => {
                     const mid = randInt(4, 12), d = randInt(1, 3);
-                    return { grade: 'Åk 4 • Alfa (Medelvärde)', story: `Astronomerna antecknade stjärnfall: ${mid - d}, ${mid} och ${mid + d}.`, q: `Vad är medelvärdet av talen ${mid - d}, ${mid} och ${mid + d}?`, options: makeMultOptions(mid, 1, 2), answer: String(mid), hint: 'Addera de tre talen och dela med 3.' };
+                    return { grade: 'Åk 4 • Medelvärde', story: `Astronomerna antecknade stjärnfall: ${mid - d}, ${mid} och ${mid + d}.`, q: `Vad är medelvärdet av talen ${mid - d}, ${mid} och ${mid + d}?`, options: makeMultOptions(mid, 1, 2), answer: String(mid), hint: 'Addera de tre talen och dela med 3.' };
                 },
                 () => {
                     const start = randInt(5, 20), step = randInt(3, 7);
                     const seq = `${start}, ${start + step}, ${start + 2 * step}, __, ${start + 4 * step}`;
                     const ans = start + 3 * step;
-                    return { grade: 'Åk 4 • Alfa (Mönster & talföljd)', story: 'Stjärnkartan visar en regelbunden serie.', q: `Vilket tal saknas i talföljden: ${seq}?`, options: makeMultOptions(ans, 1, step), answer: String(ans), hint: `Talet ökar med ${step} varje steg.` };
+                    return { grade: 'Åk 4 • Mönster & talföljd', story: 'Stjärnkartan visar en regelbunden serie.', q: `Vilket tal saknas i talföljden: ${seq}?`, options: makeMultOptions(ans, 1, step), answer: String(ans), hint: `Talet ökar med ${step} varje steg.` };
                 },
                 () => {
                     const h = randInt(11, 45) * 10, n = h * 2;
-                    return { grade: 'Åk 4 • Alfa (Hälften & dubbelt)', story: 'En lins förstorar stjärnorna dubbelt så stora.', q: `Vad är hälften av ${n}?`, options: makeMultOptions(h, 10, 20), answer: String(h), hint: `Dela ${n} med 2.` };
+                    return { grade: 'Åk 4 • Hälften & dubbelt', story: 'En lins förstorar stjärnorna dubbelt så stora.', q: `Vad är hälften av ${n}?`, options: makeMultOptions(h, 10, 20), answer: String(h), hint: `Dela ${n} med 2.` };
                 },
                 () => {
                     const defs = [['Summa', 'adderar'], ['Differens', 'subtraherar'], ['Produkt', 'multiplicerar'], ['Kvot', 'dividerar']];
                     const [ans, op] = defs[randInt(0, defs.length - 1)];
-                    return { grade: 'Åk 4 • Alfa (Begrepp)', story: 'En tavla beskriver de fyra räknesätten.', q: `Vad kallas svaret när man ${op} två tal?`, options: shuffleArray(['Summa', 'Differens', 'Produkt', 'Kvot']), answer: ans, hint: 'Addition → summa, subtraktion → differens, multiplikation → produkt, division → kvot.' };
+                    return { grade: 'Åk 4 • Begrepp', story: 'En tavla beskriver de fyra räknesätten.', q: `Vad kallas svaret när man ${op} två tal?`, options: shuffleArray(['Summa', 'Differens', 'Produkt', 'Kvot']), answer: ans, hint: 'Addition → summa, subtraktion → differens, multiplikation → produkt, division → kvot.' };
                 },
                 () => {
                     const a = randInt(2, 6), b = randInt(2, 6);
-                    return { grade: 'Åk 4 • Alfa (Vilka tal är x och y)', story: 'Två okända stjärnkoordinater lyser.', q: `Om x = ${a} och y = ${b}, vad är x · y?`, options: makeMultOptions(a * b, a, b), answer: String(a * b), hint: `Multiplicera ${a} med ${b}.` };
+                    return { grade: 'Åk 4 • Vilka tal är x och y', story: 'Två okända stjärnkoordinater lyser.', q: `Om x = ${a} och y = ${b}, vad är x · y?`, options: makeMultOptions(a * b, a, b), answer: String(a * b), hint: `Multiplicera ${a} med ${b}.` };
                 }
             ],
-            // Alfa: Volym & vikt (A AB 72–81)
+            // Volym & vikt
             scale_altar: [
                 () => {
                     const kg = randInt(2, 9), g = kg * 1000;
-                    return { grade: 'Åk 4 • Alfa (Viktenheter)', story: 'Du väger en guldtacka på den gamla balansvågen.', q: `Hur många gram (g) är ${kg} kilogram (kg)?`, options: makeUniqueOptions(`${g} g`, [`${kg * 100} g`, `${kg * 10} g`, `${g * 10} g`]), answer: `${g} g`, hint: '1 kilogram = 1 000 gram.' };
+                    return { grade: 'Åk 4 • Viktenheter', story: 'Du väger en guldtacka på den gamla balansvågen.', q: `Hur många gram (g) är ${kg} kilogram (kg)?`, options: makeUniqueOptions(`${g} g`, [`${kg * 100} g`, `${kg * 10} g`, `${g * 10} g`]), answer: `${g} g`, hint: '1 kilogram = 1 000 gram.' };
                 },
                 () => {
                     const hg = randInt(2, 9), g = hg * 100;
-                    return { grade: 'Åk 4 • Alfa (Hekto & gram)', story: `En liten ädelsten väger exakt ${hg} hektogram.`, q: `Hur många gram är ${hg} hg?`, options: makeUniqueOptions(`${g} g`, [`${hg * 10} g`, `${hg * 1000} g`, `${g + 100} g`]), answer: `${g} g`, hint: '1 hektogram (hg) = 100 gram.' };
+                    return { grade: 'Åk 4 • Hekto & gram', story: `En liten ädelsten väger exakt ${hg} hektogram.`, q: `Hur många gram är ${hg} hg?`, options: makeUniqueOptions(`${g} g`, [`${hg * 10} g`, `${hg * 1000} g`, `${g + 100} g`]), answer: `${g} g`, hint: '1 hektogram (hg) = 100 gram.' };
                 },
                 () => {
                     const l = randInt(1, 5), dl = l * 10;
-                    return { grade: 'Åk 4 • Alfa (Volymenheter)', story: 'Du häller heligt vatten i en offerbägare.', q: `Hur många deciliter (dl) går det på ${l} liter?`, options: makeUniqueOptions(`${dl} dl`, [`${l * 100} dl`, `${l * 1000} dl`, `${dl + 5} dl`]), answer: `${dl} dl`, hint: 'Det går 10 dl på 1 liter.' };
+                    return { grade: 'Åk 4 • Volymenheter', story: 'Du häller heligt vatten i en offerbägare.', q: `Hur många deciliter (dl) går det på ${l} liter?`, options: makeUniqueOptions(`${dl} dl`, [`${l * 100} dl`, `${l * 1000} dl`, `${dl + 5} dl`]), answer: `${dl} dl`, hint: 'Det går 10 dl på 1 liter.' };
                 },
                 () => {
                     const l = randInt(2, 4), pour = randInt(3, 9), left = l * 10 - pour;
-                    return { grade: 'Åk 4 • Alfa (Räkna med volym)', story: `Ett krus rymmer ${l} liter vatten. Du häller upp ${pour} dl.`, q: 'Hur mycket vatten är kvar i kruset?', options: makeUniqueOptions(`${left} dl`, [`${left + 10} dl`, `${left - 2} dl`, `${pour + 10} dl`]), answer: `${left} dl`, hint: `${l} liter = ${l * 10} dl.` };
+                    return { grade: 'Åk 4 • Räkna med volym', story: `Ett krus rymmer ${l} liter vatten. Du häller upp ${pour} dl.`, q: 'Hur mycket vatten är kvar i kruset?', options: makeUniqueOptions(`${left} dl`, [`${left + 10} dl`, `${left - 2} dl`, `${pour + 10} dl`]), answer: `${left} dl`, hint: `${l} liter = ${l * 10} dl.` };
                 },
                 () => {
                     const w1 = randInt(2, 7) * 100 + 50, w2 = 1000 - w1;
-                    return { grade: 'Åk 4 • Alfa (Räkna med vikt)', story: `Två stenar väger tillsammans 1 kg. Den ena väger ${w1} g.`, q: 'Hur mycket väger den andra stenen?', options: makeUniqueOptions(`${w2} g`, [`${w2 + 100} g`, `${Math.max(50, w2 - 100)} g`, `${w2 + 50} g`]), answer: `${w2} g`, hint: `1 kg = 1 000 g. Räkna 1 000 - ${w1}.` };
+                    return { grade: 'Åk 4 • Räkna med vikt', story: `Två stenar väger tillsammans 1 kg. Den ena väger ${w1} g.`, q: 'Hur mycket väger den andra stenen?', options: makeUniqueOptions(`${w2} g`, [`${w2 + 100} g`, `${Math.max(50, w2 - 100)} g`, `${w2 + 50} g`]), answer: `${w2} g`, hint: `1 kg = 1 000 g. Räkna 1 000 - ${w1}.` };
                 }
             ],
-            // Alfa: Andel, bråk & uppställning (A AB 22–32, 58)
+            // Andel, bråk & uppställning
             crypt_sarcophagus: [
                 () => {
                     const denom = [3, 4, 5][randInt(0, 2)], ans = randInt(2, 8), tot = denom * ans;
-                    return { grade: 'Åk 4 • Alfa (Andel)', story: `Sarkofagen har ${tot} ädelstenar. 1/${denom} är rubiner.`, q: 'Hur många rubiner finns på sarkofagen?', options: makeMultOptions(ans, 1, 2).map(v => `${v} rubiner`), answer: `${ans} rubiner`, hint: `Dela ${tot} med ${denom}.` };
+                    return { grade: 'Åk 4 • Andel', story: `Sarkofagen har ${tot} ädelstenar. 1/${denom} är rubiner.`, q: 'Hur många rubiner finns på sarkofagen?', options: makeMultOptions(ans, 1, 2).map(v => `${v} rubiner`), answer: `${ans} rubiner`, hint: `Dela ${tot} med ${denom}.` };
                 },
                 () => {
                     const b = [4, 6, 8, 10][randInt(0, 3)];
-                    return { grade: 'Åk 4 • Alfa (Bråk som hel)', story: `En stenkaka är delad i ${b} lika stora bitar.`, q: `Hur många delar (${b}-delar) är en hel kaka?`, options: makeUniqueOptions(`${b}/${b}`, [`${b / 2}/${b}`, `1/${b}`, `${b}/1`]), answer: `${b}/${b}`, hint: 'När täljare och nämnare är lika har du en hel.' };
+                    return { grade: 'Åk 4 • Bråk som hel', story: `En stenkaka är delad i ${b} lika stora bitar.`, q: `Hur många delar (${b}-delar) är en hel kaka?`, options: makeUniqueOptions(`${b}/${b}`, [`${b / 2}/${b}`, `1/${b}`, `${b}/1`]), answer: `${b}/${b}`, hint: 'När täljare och nämnare är lika har du en hel.' };
                 },
                 () => {
                     const k = randInt(2, 9) * 10;
-                    return { grade: 'Åk 4 • Alfa (Division med 10)', story: `En skattkista innehåller ${k * 10} silvermynt i 10 påsar.`, q: 'Hur många mynt hamnar i varje påse?', options: makeUniqueOptions(`${k} mynt`, [`${k * 10} mynt`, `${Math.floor(k / 10)} mynt`, `${k + 10} mynt`]), answer: `${k} mynt`, hint: `Dela ${k * 10} med 10.` };
+                    return { grade: 'Åk 4 • Division med 10', story: `En skattkista innehåller ${k * 10} silvermynt i 10 påsar.`, q: 'Hur många mynt hamnar i varje påse?', options: makeUniqueOptions(`${k} mynt`, [`${k * 10} mynt`, `${Math.floor(k / 10)} mynt`, `${k + 10} mynt`]), answer: `${k} mynt`, hint: `Dela ${k * 10} med 10.` };
                 },
                 () => {
                     const a = randInt(125, 489), b = randInt(115, 399), sum = a + b;
-                    return { grade: 'Åk 4 • Alfa (Addition med uppställning)', story: `Du räknar hieroglyfer på två väggar: ${a} och ${b}.`, q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 100), answer: String(sum), hint: 'Ställ upp ental under ental, tiotal under tiotal och hundratal under hundratal.' };
+                    return { grade: 'Åk 4 • Addition med uppställning', story: `Du räknar hieroglyfer på två väggar: ${a} och ${b}.`, q: `Vad är ${a} + ${b}?`, options: makeMultOptions(sum, 10, 100), answer: String(sum), hint: 'Ställ upp ental under ental, tiotal under tiotal och hundratal under hundratal.' };
                 },
                 () => {
                     const a = randInt(520, 950), b = randInt(140, 410), diff = a - b;
-                    return { grade: 'Åk 4 • Alfa (Subtraktion med uppställning)', story: 'Du jämför två årtal på sarkofagen.', q: `Vad är ${a} - ${b}?`, options: makeMultOptions(diff, 10, 100), answer: String(diff), hint: 'Räkna upp från det mindre talet eller ställ upp talen.' };
+                    return { grade: 'Åk 4 • Subtraktion med uppställning', story: 'Du jämför två årtal på sarkofagen.', q: `Vad är ${a} - ${b}?`, options: makeMultOptions(diff, 10, 100), answer: String(diff), hint: 'Räkna upp från det mindre talet eller ställ upp talen.' };
                 }
             ],
-            // Alfa: Blandade slutgåtor
+            // Blandade slutgåtor
             sphinx_pedestal: [
                 () => {
                     const a = randInt(3, 9), x = randInt(3, 9), prod = a * x;
-                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: 'Sfinxen spärrar vägen till Den Gyllene Linjalen.', q: `Jag tänker på ett tal. Multiplicerar jag det med ${a} får jag ${prod}. Vilket tal?`, options: makeMultOptions(x, 1, 2), answer: String(x), hint: `${a} · ${x} = ${prod}.` };
+                    return { grade: 'Åk 4 • Sfinxens gåta', story: 'Sfinxen spärrar vägen till Den Gyllene Linjalen.', q: `Jag tänker på ett tal. Multiplicerar jag det med ${a} får jag ${prod}. Vilket tal?`, options: makeMultOptions(x, 1, 2), answer: String(x), hint: `${a} · ${x} = ${prod}.` };
                 },
                 () => {
                     const n = randInt(2, 8) * 1000 + 99, m = n + 1;
-                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: 'Sfinxen lyfter sin ena tass.', q: `Vilket tal är störst: ${n} eller ${m}?`, options: shuffleArray([String(n), String(m), 'De är lika stora', 'Går ej att avgöra']), answer: String(m), hint: 'Jämför entalen och hundratalen noga.' };
+                    return { grade: 'Åk 4 • Sfinxens gåta', story: 'Sfinxen lyfter sin ena tass.', q: `Vilket tal är störst: ${n} eller ${m}?`, options: shuffleArray([String(n), String(m), 'De är lika stora', 'Går ej att avgöra']), answer: String(m), hint: 'Jämför entalen och hundratalen noga.' };
                 },
                 () => {
                     const s = randInt(4, 12), p = s * 4;
-                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: `Piedestalen är en kvadrat med sidan ${s} cm.`, q: 'Vad är piedestalens omkrets?', options: makeUniqueOptions(`${p} cm`, [`${s * s} cm`, `${s * 2} cm`, `${p + 4} cm`]), answer: `${p} cm`, hint: `4 sidor · ${s} cm.` };
+                    return { grade: 'Åk 4 • Sfinxens gåta', story: `Piedestalen är en kvadrat med sidan ${s} cm.`, q: 'Vad är piedestalens omkrets?', options: makeUniqueOptions(`${p} cm`, [`${s * s} cm`, `${s * 2} cm`, `${p + 4} cm`]), answer: `${p} cm`, hint: `4 sidor · ${s} cm.` };
                 },
                 () => {
                     const kg = randInt(1, 5), g = randInt(2, 8) * 100, tot = kg * 1000 + g;
-                    return { grade: 'Åk 4 • Alfa (Sfinxens gåta)', story: `En våg visar ${kg} kg och ${g} g.`, q: 'Hur många gram är det totalt?', options: makeUniqueOptions(`${tot} g`, [`${kg * 100 + g} g`, `${tot * 10} g`, `${kg * 1000 + g / 10} g`]), answer: `${tot} g`, hint: `1 kg = 1 000 g.` };
+                    return { grade: 'Åk 4 • Sfinxens gåta', story: `En våg visar ${kg} kg och ${g} g.`, q: 'Hur många gram är det totalt?', options: makeUniqueOptions(`${tot} g`, [`${kg * 100 + g} g`, `${tot * 10} g`, `${kg * 1000 + g / 10} g`]), answer: `${tot} g`, hint: `1 kg = 1 000 g.` };
                 },
                 () => {
                     const dm = randInt(2, 9), mm = dm * 100;
-                    return { grade: 'Åk 4 • Alfa (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen lyser starkt!', q: `En linjal är ${dm} dm lång. Hur många millimeter (mm) är det?`, options: makeUniqueOptions(`${mm} mm`, [`${dm * 10} mm`, `${dm * 1000} mm`, `${mm + 100} mm`]), answer: `${mm} mm`, hint: '1 dm = 10 cm = 100 mm.' };
+                    return { grade: 'Åk 4 • Sfinxens sista gåta', story: 'Den Gyllene Linjalen lyser starkt!', q: `En linjal är ${dm} dm lång. Hur många millimeter (mm) är det?`, options: makeUniqueOptions(`${mm} mm`, [`${dm * 10} mm`, `${dm * 1000} mm`, `${mm + 100} mm`]), answer: `${mm} mm`, hint: '1 dm = 10 cm = 100 mm.' };
                 }
             ]
         },
         5: {
-            // Beta: Bråk, decimalform, avrundning (B AB 01–19)
+            // Bråk, decimalform, avrundning
             camp_map: [
                 () => {
                     const list = [['1/2', '0,5'], ['1/4', '0,25'], ['3/4', '0,75'], ['1/5', '0,2'], ['2/5', '0,4'], ['3/5', '0,6'], ['4/5', '0,8']];
                     const [frac, dec] = list[randInt(0, list.length - 1)];
-                    return { grade: 'Åk 5 • Beta (Bråk & decimalform)', story: 'Professor Andersson kontrollerar bränslemätaren.', q: `Vilket decimaltal motsvarar bråket ${frac}?`, options: makeUniqueOptions(dec, ['0,25', '0,5', '0,75', '0,4', '0,6', '0,34']), answer: dec, hint: 'Tänk på hur stor del av en hel bråket är.' };
+                    return { grade: 'Åk 5 • Bråk & decimalform', story: 'Professor Andersson kontrollerar bränslemätaren.', q: `Vilket decimaltal motsvarar bråket ${frac}?`, options: makeUniqueOptions(dec, ['0,25', '0,5', '0,75', '0,4', '0,6', '0,34']), answer: dec, hint: 'Tänk på hur stor del av en hel bråket är.' };
                 },
                 () => {
                     const a = randInt(1, 9), b = randInt(1, 9), c = randInt(1, 9);
-                    return { grade: 'Åk 5 • Beta (Tiondelar & hundradelar)', story: 'Du mäter en skalbagge vid tältet.', q: `Vilken siffra står på hundradelsplatsen i talet ${randInt(2, 19)},${a}${b}${c}?`, options: makeUniqueOptions(String(b), [String(a), String(c), '0']), answer: String(b), hint: 'Efter kommat: tiondelar, hundradelar, tusendelar.' };
+                    return { grade: 'Åk 5 • Tiondelar & hundradelar', story: 'Du mäter en skalbagge vid tältet.', q: `Vilken siffra står på hundradelsplatsen i talet ${randInt(2, 19)},${a}${b}${c}?`, options: makeUniqueOptions(String(b), [String(a), String(c), '0']), answer: String(b), hint: 'Efter kommat: tiondelar, hundradelar, tusendelar.' };
                 },
                 () => {
                     const d = randInt(2, 8), ans = `0,${d}`;
-                    return { grade: 'Åk 5 • Beta (Störst & minst)', story: 'Fyra provrör har olika vätskenivåer i liter.', q: 'Vilket av dessa decimaltal är störst?', options: shuffleArray([ans, `0,${d - 1}9`, `0,099`, `0,${d - 1}85`]), answer: ans, hint: `0,${d} är samma sak som 0,${d}00.` };
+                    return { grade: 'Åk 5 • Störst & minst', story: 'Fyra provrör har olika vätskenivåer i liter.', q: 'Vilket av dessa decimaltal är störst?', options: shuffleArray([ans, `0,${d - 1}9`, `0,099`, `0,${d - 1}85`]), answer: ans, hint: `0,${d} är samma sak som 0,${d}00.` };
                 },
                 () => {
                     const w = randInt(1, 9), t = randInt(1, 8), h = randInt(1, 9);
                     const ans = h >= 5 ? `${w},${t + 1}` : `${w},${t}`;
-                    return { grade: 'Åk 5 • Beta (Avrundning)', story: `Kartan visar avståndet: ${w},${t}${h} km.`, q: `Avrunda ${w},${t}${h} till en decimal (tiondelar).`, options: makeUniqueOptions(ans, [`${w},${t}`, `${w},${t + 1}`, `${w},0`]), answer: ans, hint: 'Titta på hundradelssiffran: 5 eller större höjer tiondelen.' };
+                    return { grade: 'Åk 5 • Avrundning', story: `Kartan visar avståndet: ${w},${t}${h} km.`, q: `Avrunda ${w},${t}${h} till en decimal (tiondelar).`, options: makeUniqueOptions(ans, [`${w},${t}`, `${w},${t + 1}`, `${w},0`]), answer: ans, hint: 'Titta på hundradelssiffran: 5 eller större höjer tiondelen.' };
                 },
                 () => {
                     const a = randInt(11, 49) / 10, b = randInt(11, 39) / 10, sum = fmtDec(a + b, 1);
-                    return { grade: 'Åk 5 • Beta (Räkna med decimaltal)', story: 'Du lägger ihop två repstumpar.', q: `Vad är ${fmtDec(a, 1)} + ${fmtDec(b, 1)}?`, options: makeUniqueOptions(sum, [fmtDec(a + b + 0.1, 1), fmtDec(Math.max(0.1, a + b - 0.1), 1), fmtDec(a + b + 1, 1)]), answer: sum, hint: 'Addera entalen och tiondelarna var för sig.' };
+                    return { grade: 'Åk 5 • Räkna med decimaltal', story: 'Du lägger ihop två repstumpar.', q: `Vad är ${fmtDec(a, 1)} + ${fmtDec(b, 1)}?`, options: makeUniqueOptions(sum, [fmtDec(a + b + 0.1, 1), fmtDec(Math.max(0.1, a + b - 0.1), 1), fmtDec(a + b + 1, 1)]), answer: sum, hint: 'Addera entalen och tiondelarna var för sig.' };
                 }
             ],
-            // Beta: Skala & längd i decimalform (B AB 42–51)
+            // Skala & längd i decimalform
             river_bridge: [
                 () => {
                     const cm = randInt(3, 12), scale = [100, 200, 500][randInt(0, 2)], m = (cm * scale) / 100;
-                    return { grade: 'Åk 5 • Beta (Skala)', story: `Du mäter bron på kartan i skala 1:${scale}.`, q: `På kartan är bron ${cm} cm lång. Hur lång är den i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${m / 2} m`, `${m + 5} m`]), answer: `${m} m`, hint: `${cm} · ${scale} cm = ${cm * scale} cm = ${m} m.` };
+                    return { grade: 'Åk 5 • Skala', story: `Du mäter bron på kartan i skala 1:${scale}.`, q: `På kartan är bron ${cm} cm lång. Hur lång är den i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${m / 2} m`, `${m + 5} m`]), answer: `${m} m`, hint: `${cm} · ${scale} cm = ${cm * scale} cm = ${m} m.` };
                 },
                 () => {
                     const m = randInt(1, 5), cm = randInt(1, 9);
                     const ans = `${m},0${cm} m`;
-                    return { grade: 'Åk 5 • Beta (Längd i decimalform)', story: 'En lian hänger ner över floden.', q: `Skriv ${m} m och ${cm} cm i meter (decimalform).`, options: makeUniqueOptions(ans, [`${m},${cm} m`, `${m},00${cm} m`, `${m}${cm} m`]), answer: ans, hint: `${cm} cm = 0,0${cm} m.` };
+                    return { grade: 'Åk 5 • Längd i decimalform', story: 'En lian hänger ner över floden.', q: `Skriv ${m} m och ${cm} cm i meter (decimalform).`, options: makeUniqueOptions(ans, [`${m},${cm} m`, `${m},00${cm} m`, `${m}${cm} m`]), answer: ans, hint: `${cm} cm = 0,0${cm} m.` };
                 },
                 () => {
                     const step = randInt(45, 85), m = step;
-                    return { grade: 'Åk 5 • Beta (Multiplikation med 100)', story: 'Du tar 100 steg över hängbron.', q: `Varje steg är 0,${step} m långt. Hur långt går du?`, options: makeUniqueOptions(`${m} m`, [`${fmtDec(step / 10, 1)} m`, `${m * 10} m`, `0,0${step} m`]), answer: `${m} m`, hint: 'Flytta kommatecknet två steg åt höger.' };
+                    return { grade: 'Åk 5 • Multiplikation med 100', story: 'Du tar 100 steg över hängbron.', q: `Varje steg är 0,${step} m långt. Hur långt går du?`, options: makeUniqueOptions(`${m} m`, [`${fmtDec(step / 10, 1)} m`, `${m * 10} m`, `0,0${step} m`]), answer: `${m} m`, hint: 'Flytta kommatecknet två steg åt höger.' };
                 },
                 () => {
                     const a = randInt(2, 5) * 10;
-                    return { grade: 'Åk 5 • Beta (Överslagsräkning)', story: `Tre stockar väger ${a - 0.2}, ${a + 0.3} och ${a + 9.9} kg.`, q: 'Vilket är det bästa överslaget för den totala vikten?', options: makeUniqueOptions(`${3 * a + 10} kg`, [`${3 * a} kg`, `${3 * a + 20} kg`, `${2 * a + 10} kg`]), answer: `${3 * a + 10} kg`, hint: `Avrunda till tiotal: ${a} + ${a} + ${a + 10}.` };
+                    return { grade: 'Åk 5 • Överslagsräkning', story: `Tre stockar väger ${a - 0.2}, ${a + 0.3} och ${a + 9.9} kg.`, q: 'Vilket är det bästa överslaget för den totala vikten?', options: makeUniqueOptions(`${3 * a + 10} kg`, [`${3 * a} kg`, `${3 * a + 20} kg`, `${2 * a + 10} kg`]), answer: `${3 * a + 10} kg`, hint: `Avrunda till tiotal: ${a} + ${a} + ${a + 10}.` };
                 },
                 () => {
                     const cm = randInt(2, 6), scale = 1000, m = (cm * scale) / 100;
-                    return { grade: 'Åk 5 • Beta (Skala)', story: 'En stig är ritad i skala 1:1 000.', q: `Stigen är ${cm} cm på kartan. Hur många meter är det i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${cm * 100} m`, `${m / 2} m`]), answer: `${m} m`, hint: '1:1 000 betyder att 1 cm = 10 meter.' };
+                    return { grade: 'Åk 5 • Skala', story: 'En stig är ritad i skala 1:1 000.', q: `Stigen är ${cm} cm på kartan. Hur många meter är det i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${cm * 100} m`, `${m / 2} m`]), answer: `${m} m`, hint: '1:1 000 betyder att 1 cm = 10 meter.' };
                 }
             ],
-            // Beta: Vinklar & tid (B AB 20–22, 52)
+            // Vinklar & tid
             sundial: [
                 () => {
                     const deg = randInt(20, 80);
-                    return { grade: 'Åk 5 • Beta (Vinklar)', story: `Solurets visare bildar en vinkel på ${deg}°.`, q: `Vilken typ av vinkel är ${deg}°?`, options: shuffleArray(['Spetsig vinkel', 'Rät vinkel', 'Trubbig vinkel', 'Rak vinkel']), answer: 'Spetsig vinkel', hint: 'En vinkel mindre än 90° kallas spetsig.' };
+                    return { grade: 'Åk 5 • Vinklar', story: `Solurets visare bildar en vinkel på ${deg}°.`, q: `Vilken typ av vinkel är ${deg}°?`, options: shuffleArray(['Spetsig vinkel', 'Rät vinkel', 'Trubbig vinkel', 'Rak vinkel']), answer: 'Spetsig vinkel', hint: 'En vinkel mindre än 90° kallas spetsig.' };
                 },
                 () => {
                     const deg = randInt(95, 170);
-                    return { grade: 'Åk 5 • Beta (Vinklar)', story: `Skuggan bildar en vinkel på ${deg}°.`, q: `Vilken typ av vinkel är ${deg}°?`, options: shuffleArray(['Trubbig vinkel', 'Spetsig vinkel', 'Rät vinkel', 'Helvarv']), answer: 'Trubbig vinkel', hint: 'En vinkel mellan 90° och 180° kallas trubbig.' };
+                    return { grade: 'Åk 5 • Vinklar', story: `Skuggan bildar en vinkel på ${deg}°.`, q: `Vilken typ av vinkel är ${deg}°?`, options: shuffleArray(['Trubbig vinkel', 'Spetsig vinkel', 'Rät vinkel', 'Helvarv']), answer: 'Trubbig vinkel', hint: 'En vinkel mellan 90° och 180° kallas trubbig.' };
                 },
                 () => {
                     const h = randInt(2, 4), m = randInt(5, 45), tot = h * 60 + m;
-                    return { grade: 'Åk 5 • Beta (Räkna med tid)', story: `En solcykel tar ${tot} minuter.`, q: `Hur många timmar och minuter är ${tot} minuter?`, options: makeUniqueOptions(`${h} tim ${m} min`, [`${h - 1} tim ${m + 10} min`, `${h} tim ${m + 10} min`, `${h + 1} tim ${m} min`]), answer: `${h} tim ${m} min`, hint: `${h} timmar = ${h * 60} min.` };
+                    return { grade: 'Åk 5 • Räkna med tid', story: `En solcykel tar ${tot} minuter.`, q: `Hur många timmar och minuter är ${tot} minuter?`, options: makeUniqueOptions(`${h} tim ${m} min`, [`${h - 1} tim ${m + 10} min`, `${h} tim ${m + 10} min`, `${h + 1} tim ${m} min`]), answer: `${h} tim ${m} min`, hint: `${h} timmar = ${h * 60} min.` };
                 },
                 () => {
                     const hrs = [3, 6][randInt(0, 1)], deg = hrs * 30;
-                    return { grade: 'Åk 5 • Beta (Klockan & grader)', story: 'Solurets urtavla är 12 timmar (360°).', q: `Hur många grader vrider sig skuggan på ${hrs} timmar?`, options: makeUniqueOptions(`${deg}°`, ['45°', '90°', '180°', '360°']), answer: `${deg}°`, hint: '1 timme = 30°.' };
+                    return { grade: 'Åk 5 • Klockan & grader', story: 'Solurets urtavla är 12 timmar (360°).', q: `Hur många grader vrider sig skuggan på ${hrs} timmar?`, options: makeUniqueOptions(`${deg}°`, ['45°', '90°', '180°', '360°']), answer: `${deg}°`, hint: '1 timme = 30°.' };
                 },
                 () => {
                     const dh = randInt(1, 3), dm = randInt(15, 40);
-                    return { grade: 'Åk 5 • Beta (Tidsskillnad)', story: 'Porten öppnas kl. 12:45.', q: `Den stängs efter ${dh} tim och ${dm} min. Hur många minuter var den öppen?`, options: makeMultOptions(dh * 60 + dm, 10, 60).map(v => `${v} min`), answer: `${dh * 60 + dm} min`, hint: `1 timme = 60 minuter.` };
+                    return { grade: 'Åk 5 • Tidsskillnad', story: 'Porten öppnas kl. 12:45.', q: `Den stängs efter ${dh} tim och ${dm} min. Hur många minuter var den öppen?`, options: makeMultOptions(dh * 60 + dm, 10, 60).map(v => `${v} min`), answer: `${dh * 60 + dm} min`, hint: `1 timme = 60 minuter.` };
                 }
             ],
-            // Beta: Triangelns area, omkrets & area (B AB 53–55)
+            // Triangelns area, omkrets & area
             hall_tablet: [
                 () => {
                     const b = randInt(2, 7) * 2, h = randInt(3, 9), a = (b * h) / 2;
-                    return { grade: 'Åk 5 • Beta (Triangelns area)', story: 'Ovanför porten sitter en gyllene triangel.', q: `Basen är ${b} cm och höjden är ${h} cm. Hur stor är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${b * h} cm²`, `${b + h} cm²`, `${a + b} cm²`]), answer: `${a} cm²`, hint: `Area = (${b} · ${h}) / 2.` };
+                    return { grade: 'Åk 5 • Triangelns area', story: 'Ovanför porten sitter en gyllene triangel.', q: `Basen är ${b} cm och höjden är ${h} cm. Hur stor är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${b * h} cm²`, `${b + h} cm²`, `${a + b} cm²`]), answer: `${a} cm²`, hint: `Area = (${b} · ${h}) / 2.` };
                 },
                 () => {
                     const l = randInt(5, 12), w = randInt(3, 9), a = l * w;
-                    return { grade: 'Åk 5 • Beta (Area & omkrets)', story: `Ett rektangulärt rum har arean ${a} m² och längden ${l} m.`, q: 'Hur brett är rummet?', options: makeUniqueOptions(`${w} m`, [`${Math.max(2, w - 2)} m`, `${w + 2} m`, `${a - l} m`]), answer: `${w} m`, hint: `${l} · bredden = ${a}.` };
+                    return { grade: 'Åk 5 • Area & omkrets', story: `Ett rektangulärt rum har arean ${a} m² och längden ${l} m.`, q: 'Hur brett är rummet?', options: makeUniqueOptions(`${w} m`, [`${Math.max(2, w - 2)} m`, `${w + 2} m`, `${a - l} m`]), answer: `${w} m`, hint: `${l} · bredden = ${a}.` };
                 },
                 () => {
                     const s = randInt(1, 4) + 0.5, p = s * 4;
-                    return { grade: 'Åk 5 • Beta (Omkrets med decimaltal)', story: `En kvadratisk relief har sidan ${fmtDec(s, 1)} dm.`, q: 'Vad är reliefens omkrets?', options: makeUniqueOptions(`${p} dm`, [`${fmtDec(s * s, 2)} dm`, `${s * 2} dm`, `${p + 2} dm`]), answer: `${p} dm`, hint: `4 · ${fmtDec(s, 1)} = ${p} dm.` };
+                    return { grade: 'Åk 5 • Omkrets med decimaltal', story: `En kvadratisk relief har sidan ${fmtDec(s, 1)} dm.`, q: 'Vad är reliefens omkrets?', options: makeUniqueOptions(`${p} dm`, [`${fmtDec(s * s, 2)} dm`, `${s * 2} dm`, `${p + 2} dm`]), answer: `${p} dm`, hint: `4 · ${fmtDec(s, 1)} = ${p} dm.` };
                 },
                 () => {
                     const s = randInt(4, 15), p = s * 3;
-                    return { grade: 'Åk 5 • Beta (Triangelns omkrets)', story: `En liksidig triangel har omkretsen ${p} cm.`, q: 'Hur lång är varje sida?', options: makeUniqueOptions(`${s} cm`, [`${s + 3} cm`, `${Math.max(2, s - 2)} cm`, `${p} cm`]), answer: `${s} cm`, hint: `Alla 3 sidor är lika långa: ${p} / 3.` };
+                    return { grade: 'Åk 5 • Triangelns omkrets', story: `En liksidig triangel har omkretsen ${p} cm.`, q: 'Hur lång är varje sida?', options: makeUniqueOptions(`${s} cm`, [`${s + 3} cm`, `${Math.max(2, s - 2)} cm`, `${p} cm`]), answer: `${s} cm`, hint: `Alla 3 sidor är lika långa: ${p} / 3.` };
                 },
                 () => {
                     const b = randInt(3, 6) * 2, h = randInt(4, 10), a = (b * h) / 2;
-                    return { grade: 'Åk 5 • Beta (Triangelns area)', story: 'En stenkil i väggen är en triangel.', q: `Basen är ${b} dm och höjden ${h} dm. Vad är arean?`, options: makeUniqueOptions(`${a} dm²`, [`${b * h} dm²`, `${a + 6} dm²`, `${b + h} dm²`]), answer: `${a} dm²`, hint: `(${b} · ${h}) / 2 = ${a} dm².` };
+                    return { grade: 'Åk 5 • Triangelns area', story: 'En stenkil i väggen är en triangel.', q: `Basen är ${b} dm och höjden ${h} dm. Vad är arean?`, options: makeUniqueOptions(`${a} dm²`, [`${b * h} dm²`, `${a + 6} dm²`, `${b + h} dm²`]), answer: `${a} dm²`, hint: `(${b} · ${h}) / 2 = ${a} dm².` };
                 }
             ],
-            // Beta: Koordinatsystem & statistik (B AB 23–28)
+            // Koordinatsystem & statistik
             telescope: [
                 () => {
                     const x = randInt(1, 8), y = randInt(1, 8);
-                    return { grade: 'Åk 5 • Beta (Koordinatsystemet)', story: 'Du ställer in teleskopet med ett koordinatsystem.', q: `I koordinaten (${x}, ${y}), vilket tal visar värdet på x-axeln (vågrätt)?`, options: makeUniqueOptions(String(x), [String(y), String(x + y), String(Math.abs(x - y))]), answer: String(x), hint: 'Första talet är alltid x-axeln.' };
+                    return { grade: 'Åk 5 • Koordinatsystemet', story: 'Du ställer in teleskopet med ett koordinatsystem.', q: `I koordinaten (${x}, ${y}), vilket tal visar värdet på x-axeln (vågrätt)?`, options: makeUniqueOptions(String(x), [String(y), String(x + y), String(Math.abs(x - y))]), answer: String(x), hint: 'Första talet är alltid x-axeln.' };
                 },
                 () => {
                     const arr = shuffleArray([randInt(1, 3), randInt(4, 6), randInt(7, 9), randInt(10, 12), randInt(13, 15)]);
                     const sorted = [...arr].sort((a, b) => a - b);
-                    return { grade: 'Åk 5 • Beta (Median)', story: `Ljusstyrkan hos 5 stjärnor: ${arr.join(', ')}.`, q: 'Vad är medianen av dessa fem tal?', options: makeUniqueOptions(String(sorted[2]), [String(sorted[1]), String(sorted[3]), String(sorted[0])]), answer: String(sorted[2]), hint: 'Storleksordna talen och välj det i mitten.' };
+                    return { grade: 'Åk 5 • Median', story: `Ljusstyrkan hos 5 stjärnor: ${arr.join(', ')}.`, q: 'Vad är medianen av dessa fem tal?', options: makeUniqueOptions(String(sorted[2]), [String(sorted[1]), String(sorted[3]), String(sorted[0])]), answer: String(sorted[2]), hint: 'Storleksordna talen och välj det i mitten.' };
                 },
                 () => {
                     const m = randInt(2, 8);
                     const arr = shuffleArray([m, m, m, m + 1, Math.max(1, m - 1)]);
-                    return { grade: 'Åk 5 • Beta (Typvärde)', story: `Stjärnfall per timme: ${arr.join(', ')}.`, q: 'Vilket är typvärdet?', options: makeUniqueOptions(String(m), [String(m + 1), String(Math.max(1, m - 1)), String(m + 2)]), answer: String(m), hint: 'Typvärdet är det tal som förekommer flest gånger.' };
+                    return { grade: 'Åk 5 • Typvärde', story: `Stjärnfall per timme: ${arr.join(', ')}.`, q: 'Vilket är typvärdet?', options: makeUniqueOptions(String(m), [String(m + 1), String(Math.max(1, m - 1)), String(m + 2)]), answer: String(m), hint: 'Typvärdet är det tal som förekommer flest gånger.' };
                 },
                 () => {
                     const opts = [['1/4', '25 %'], ['1/2', '50 %'], ['1/5', '20 %'], ['3/4', '75 %']];
                     const [f, p] = opts[randInt(0, opts.length - 1)];
-                    return { grade: 'Åk 5 • Beta (Cirkeldiagram)', story: `${f} av himlen täcks av moln.`, q: `Hur många procent motsvarar ${f}?`, options: shuffleArray(['20 %', '25 %', '50 %', '75 %']), answer: p, hint: 'Hela cirkeln är 100 %.' };
+                    return { grade: 'Åk 5 • Cirkeldiagram', story: `${f} av himlen täcks av moln.`, q: `Hur många procent motsvarar ${f}?`, options: shuffleArray(['20 %', '25 %', '50 %', '75 %']), answer: p, hint: 'Hela cirkeln är 100 %.' };
                 },
                 () => {
                     const mid = randInt(8, 22), d = randInt(2, 6);
-                    return { grade: 'Åk 5 • Beta (Medelvärde)', story: `Tre observationer tog ${mid - d}, ${mid} och ${mid + d} min.`, q: 'Vad är medelvärdet?', options: makeMultOptions(mid, 1, d).map(v => `${v} min`), answer: `${mid} min`, hint: 'Addera talen och dela med 3.' };
+                    return { grade: 'Åk 5 • Medelvärde', story: `Tre observationer tog ${mid - d}, ${mid} och ${mid + d} min.`, q: 'Vad är medelvärdet?', options: makeMultOptions(mid, 1, d).map(v => `${v} min`), answer: `${mid} min`, hint: 'Addera talen och dela med 3.' };
                 }
             ],
-            // Beta: Volym & vikt – enhetsväxlingar (B AB 59–64)
+            // Volym & vikt – enhetsväxlingar
             scale_altar: [
                 () => {
                     const g = randInt(11, 49) * 50, kg = fmtDec(g / 1000, 2);
-                    return { grade: 'Åk 5 • Beta (Vikt i decimalform)', story: `Balansvågen visar ${g} gram.`, q: `Hur många kilogram (kg) är ${g} gram?`, options: makeUniqueOptions(`${kg} kg`, [`${fmtDec(g / 100, 1)} kg`, `${fmtDec(g / 10000, 3)} kg`, `${fmtDec((g + 100) / 1000, 2)} kg`]), answer: `${kg} kg`, hint: 'Dela gram med 1 000.' };
+                    return { grade: 'Åk 5 • Vikt i decimalform', story: `Balansvågen visar ${g} gram.`, q: `Hur många kilogram (kg) är ${g} gram?`, options: makeUniqueOptions(`${kg} kg`, [`${fmtDec(g / 100, 1)} kg`, `${fmtDec(g / 10000, 3)} kg`, `${fmtDec((g + 100) / 1000, 2)} kg`]), answer: `${kg} kg`, hint: 'Dela gram med 1 000.' };
                 },
                 () => {
                     const dl = randInt(3, 18) * 5 / 10, l = fmtDec(dl / 10, 2);
-                    return { grade: 'Åk 5 • Beta (Volym i decimalform)', story: `En bägare rymmer ${l} liter.`, q: `Hur många deciliter (dl) är ${l} liter?`, options: makeUniqueOptions(`${fmtDec(dl, 1)} dl`, [`${dl * 10} dl`, `${fmtDec(dl / 10, 2)} dl`, `${fmtDec(dl + 1, 1)} dl`]), answer: `${fmtDec(dl, 1)} dl`, hint: 'Multiplicera med 10.' };
+                    return { grade: 'Åk 5 • Volym i decimalform', story: `En bägare rymmer ${l} liter.`, q: `Hur många deciliter (dl) är ${l} liter?`, options: makeUniqueOptions(`${fmtDec(dl, 1)} dl`, [`${dl * 10} dl`, `${fmtDec(dl / 10, 2)} dl`, `${fmtDec(dl + 1, 1)} dl`]), answer: `${fmtDec(dl, 1)} dl`, hint: 'Multiplicera med 10.' };
                 },
                 () => {
                     const cl = randInt(15, 95), l = fmtDec(cl / 100, 2);
-                    return { grade: 'Åk 5 • Beta (Centiliter & liter)', story: `En flaska innehåller ${cl} cl.`, q: `Hur många liter är ${cl} cl?`, options: makeUniqueOptions(`${l} l`, [`${fmtDec(cl / 10, 1)} l`, `${cl} l`, `${fmtDec(cl / 1000, 3)} l`]), answer: `${l} l`, hint: '100 cl = 1 liter.' };
+                    return { grade: 'Åk 5 • Centiliter & liter', story: `En flaska innehåller ${cl} cl.`, q: `Hur många liter är ${cl} cl?`, options: makeUniqueOptions(`${l} l`, [`${fmtDec(cl / 10, 1)} l`, `${cl} l`, `${fmtDec(cl / 1000, 3)} l`]), answer: `${l} l`, hint: '100 cl = 1 liter.' };
                 },
                 () => {
                     const a = randInt(2, 9) / 10, b = randInt(15, 65) / 100, sum = fmtDec(a + b, 2);
-                    return { grade: 'Åk 5 • Beta (Räkna med decimaltal)', story: `Du häller ${fmtDec(a, 1)} l och sedan ${fmtDec(b, 2)} l i en skål.`, q: 'Hur mycket vatten är det i skålen?', options: makeUniqueOptions(`${sum} l`, [`${fmtDec(a + b + 0.1, 2)} l`, `${fmtDec(Math.max(0.1, a + b - 0.1), 2)} l`, `${fmtDec(a + b + 0.5, 2)} l`]), answer: `${sum} l`, hint: 'Tänk tiondelar under tiondelar.' };
+                    return { grade: 'Åk 5 • Räkna med decimaltal', story: `Du häller ${fmtDec(a, 1)} l och sedan ${fmtDec(b, 2)} l i en skål.`, q: 'Hur mycket vatten är det i skålen?', options: makeUniqueOptions(`${sum} l`, [`${fmtDec(a + b + 0.1, 2)} l`, `${fmtDec(Math.max(0.1, a + b - 0.1), 2)} l`, `${fmtDec(a + b + 0.5, 2)} l`]), answer: `${sum} l`, hint: 'Tänk tiondelar under tiondelar.' };
                 },
                 () => {
                     const w = randInt(2, 5) / 10, n = randInt(3, 8), tot = fmtDec(w * n, 1);
-                    return { grade: 'Åk 5 • Beta (Multiplikation med decimaltal)', story: `Varje guldmynt väger ${fmtDec(w, 1)} kg. Du har ${n} mynt.`, q: 'Hur mycket väger mynten tillsammans?', options: makeUniqueOptions(`${tot} kg`, [`${fmtDec(w * n + 0.2, 1)} kg`, `${fmtDec(w * n / 10, 2)} kg`, `${fmtDec(w * n + 1, 1)} kg`]), answer: `${tot} kg`, hint: `Multiplicera ${n} med ${fmtDec(w, 1)}.` };
+                    return { grade: 'Åk 5 • Multiplikation med decimaltal', story: `Varje guldmynt väger ${fmtDec(w, 1)} kg. Du har ${n} mynt.`, q: 'Hur mycket väger mynten tillsammans?', options: makeUniqueOptions(`${tot} kg`, [`${fmtDec(w * n + 0.2, 1)} kg`, `${fmtDec(w * n / 10, 2)} kg`, `${fmtDec(w * n + 1, 1)} kg`]), answer: `${tot} kg`, hint: `Multiplicera ${n} med ${fmtDec(w, 1)}.` };
                 }
             ],
-            // Beta: Kort division, bråk & uppställning (B AB 31–43)
+            // Kort division, bråk & uppställning
             crypt_sarcophagus: [
                 () => {
                     const q = randInt(24, 96), d = randInt(3, 6), n = q * d;
-                    return { grade: 'Åk 5 • Beta (Kort division)', story: `${n} guldmynt delas lika i ${d} kistor.`, q: `Vad är ${n} / ${d}?`, options: makeMultOptions(q, 2, 10), answer: String(q), hint: 'Dela hundratal, tiotal och ental stegvis.' };
+                    return { grade: 'Åk 5 • Kort division', story: `${n} guldmynt delas lika i ${d} kistor.`, q: `Vad är ${n} / ${d}?`, options: makeMultOptions(q, 2, 10), answer: String(q), hint: 'Dela hundratal, tiotal och ental stegvis.' };
                 },
                 () => {
                     const w = randInt(2, 5), n = w * 2 + 1;
-                    return { grade: 'Åk 5 • Beta (Bråk & blandad form)', story: `Du hittar ${n} halva guldtackor (${n}/2).`, q: `Skriv ${n}/2 i blandad form.`, options: makeUniqueOptions(`${w} 1/2`, [`${w - 1} 1/2`, `${w + 1} 1/2`, `${n} 1/2`]), answer: `${w} 1/2`, hint: 'Hur många hela (2/2) får plats?' };
+                    return { grade: 'Åk 5 • Bråk & blandad form', story: `Du hittar ${n} halva guldtackor (${n}/2).`, q: `Skriv ${n}/2 i blandad form.`, options: makeUniqueOptions(`${w} 1/2`, [`${w - 1} 1/2`, `${w + 1} 1/2`, `${n} 1/2`]), answer: `${w} 1/2`, hint: 'Hur många hela (2/2) får plats?' };
                 },
                 () => {
                     const n = randInt(15, 95) * 10;
-                    return { grade: 'Åk 5 • Beta (Division med 100)', story: `En mur är ${n} cm lång.`, q: `Vad är ${n} / 100?`, options: makeUniqueOptions(fmtDec(n / 100, 1), [fmtDec(n / 10, 1), fmtDec(n / 1000, 2), String(n)]), answer: fmtDec(n / 100, 1), hint: 'Flytta kommatecknet två steg åt vänster.' };
+                    return { grade: 'Åk 5 • Division med 100', story: `En mur är ${n} cm lång.`, q: `Vad är ${n} / 100?`, options: makeUniqueOptions(fmtDec(n / 100, 1), [fmtDec(n / 10, 1), fmtDec(n / 1000, 2), String(n)]), answer: fmtDec(n / 100, 1), hint: 'Flytta kommatecknet två steg åt vänster.' };
                 },
                 () => {
                     const b = randInt(215, 685), ans = 1000 - b;
-                    return { grade: 'Åk 5 • Beta (Subtraktion)', story: `Kryptan är 1 000 år gammal. En del är ${b} år.`, q: `Vad är 1 000 - ${b}?`, options: makeMultOptions(ans, 10, 100), answer: String(ans), hint: 'Räkna upp från det mindre talet till 1 000.' };
+                    return { grade: 'Åk 5 • Subtraktion', story: `Kryptan är 1 000 år gammal. En del är ${b} år.`, q: `Vad är 1 000 - ${b}?`, options: makeMultOptions(ans, 10, 100), answer: String(ans), hint: 'Räkna upp från det mindre talet till 1 000.' };
                 },
                 () => {
                     const a = randInt(12, 32), b = randInt(11, 19), p = a * b;
-                    return { grade: 'Åk 5 • Beta (Multiplikation med uppställning)', story: `${a} rader med ${b} hieroglyfer pryder väggen.`, q: `Vad är ${a} · ${b}?`, options: makeMultOptions(p, a, b), answer: String(p), hint: `Dela upp: ${a} · 10 + ${a} · ${b - 10}.` };
+                    return { grade: 'Åk 5 • Multiplikation med uppställning', story: `${a} rader med ${b} hieroglyfer pryder väggen.`, q: `Vad är ${a} · ${b}?`, options: makeMultOptions(p, a, b), answer: String(p), hint: `Dela upp: ${a} · 10 + ${a} · ${b - 10}.` };
                 }
             ],
-            // Beta: Blandade slutgåtor
+            // Blandade slutgåtor
             sphinx_pedestal: [
                 () => {
                     const d = randInt(1, 8), ans = `0,${d}5`;
-                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: 'Sfinxen granskar dig med lysande ögon.', q: `Vilket tal ligger mitt emellan 0,${d} och 0,${d + 1}?`, options: makeUniqueOptions(ans, [`0,${d}1`, `0,0${d}5`, `0,${d + 1}5`]), answer: ans, hint: `0,${d}0 och 0,${d + 1}0 har ${ans} precis i mitten.` };
+                    return { grade: 'Åk 5 • Sfinxens gåta', story: 'Sfinxen granskar dig med lysande ögon.', q: `Vilket tal ligger mitt emellan 0,${d} och 0,${d + 1}?`, options: makeUniqueOptions(ans, [`0,${d}1`, `0,0${d}5`, `0,${d + 1}5`]), answer: ans, hint: `0,${d}0 och 0,${d + 1}0 har ${ans} precis i mitten.` };
                 },
                 () => {
                     const b = randInt(4, 8) * 2, h = randInt(3, 7), a = (b * h) / 2;
-                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: 'Sfinxen ritar en triangel i sanden.', q: `Basen är ${b} cm och höjden ${h} cm. Vad är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${b * h} cm²`, `${a + 6} cm²`, `${b + h} cm²`]), answer: `${a} cm²`, hint: '(bas · höjd) / 2.' };
+                    return { grade: 'Åk 5 • Sfinxens gåta', story: 'Sfinxen ritar en triangel i sanden.', q: `Basen är ${b} cm och höjden ${h} cm. Vad är arean?`, options: makeUniqueOptions(`${a} cm²`, [`${b * h} cm²`, `${a + 6} cm²`, `${b + h} cm²`]), answer: `${a} cm²`, hint: '(bas · höjd) / 2.' };
                 },
                 () => {
                     const cm = randInt(2, 9), m = cm * 2;
-                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: 'Kartan är i skala 1:200.', q: `Rummet är ${cm} cm brett på kartan. Hur brett är det i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${m / 2} m`, `${m + 4} m`]), answer: `${m} m`, hint: '1 cm = 2 m i skala 1:200.' };
+                    return { grade: 'Åk 5 • Sfinxens gåta', story: 'Kartan är i skala 1:200.', q: `Rummet är ${cm} cm brett på kartan. Hur brett är det i verkligheten?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${m / 2} m`, `${m + 4} m`]), answer: `${m} m`, hint: '1 cm = 2 m i skala 1:200.' };
                 },
                 () => {
                     const kg = fmtDec(randInt(11, 39) / 10, 1), g = Math.round(Number(kg.replace(',', '.')) * 1000);
-                    return { grade: 'Åk 5 • Beta (Sfinxens gåta)', story: `Du väger en krona som väger ${kg} kg.`, q: `Hur många gram är ${kg} kg?`, options: makeUniqueOptions(`${g} g`, [`${g / 10} g`, `${g * 10} g`, `${g + 500} g`]), answer: `${g} g`, hint: 'Multiplicera kg med 1 000.' };
+                    return { grade: 'Åk 5 • Sfinxens gåta', story: `Du väger en krona som väger ${kg} kg.`, q: `Hur många gram är ${kg} kg?`, options: makeUniqueOptions(`${g} g`, [`${g / 10} g`, `${g * 10} g`, `${g + 500} g`]), answer: `${g} g`, hint: 'Multiplicera kg med 1 000.' };
                 },
                 () => {
                     const n = randInt(1, 4), dec = fmtDec(n / 5, 1);
-                    return { grade: 'Åk 5 • Beta (Sfinxens sista gåta)', story: 'Den Gyllene Linjalen svävar!', q: `Vad är ${n}/5 skrivet i decimalform?`, options: makeUniqueOptions(dec, [`0,${n}`, `0,${n}5`, fmtDec((n + 1) / 5, 1)]), answer: dec, hint: '1/5 = 0,2.' };
+                    return { grade: 'Åk 5 • Sfinxens sista gåta', story: 'Den Gyllene Linjalen svävar!', q: `Vad är ${n}/5 skrivet i decimalform?`, options: makeUniqueOptions(dec, [`0,${n}`, `0,${n}5`, fmtDec((n + 1) / 5, 1)]), answer: dec, hint: '1/5 = 0,2.' };
                 }
             ]
         },
         6: {
-            // Gamma: Negativa tal, binära & maya, decimaltal (G AB 04–21)
+            // Negativa tal, binära & maya, decimaltal
             camp_map: [
                 () => {
                     const neg = -randInt(2, 8), rise = randInt(6, 15), ans = neg + rise;
-                    return { grade: 'Åk 6 • Gamma (Negativa tal)', story: 'Nattemperaturen i djungelbergen sjönk.', q: `På natten var det ${neg} °C. Temperaturen steg med ${rise}°. Hur varmt blev det?`, options: makeUniqueOptions(`${ans} °C`, [`${Math.abs(neg) + rise} °C`, `${neg - rise} °C`, `${ans - 1} °C`]), answer: `${ans} °C`, hint: 'Gå först upp till 0 °C och sedan resten.' };
+                    return { grade: 'Åk 6 • Negativa tal', story: 'Nattemperaturen i djungelbergen sjönk.', q: `På natten var det ${neg} °C. Temperaturen steg med ${rise}°. Hur varmt blev det?`, options: makeUniqueOptions(`${ans} °C`, [`${Math.abs(neg) + rise} °C`, `${neg - rise} °C`, `${ans - 1} °C`]), answer: `${ans} °C`, hint: 'Gå först upp till 0 °C och sedan resten.' };
                 },
                 () => {
                     const list = [['1010₂', '10'], ['1011₂', '11'], ['1100₂', '12'], ['1101₂', '13'], ['1110₂', '14'], ['1001₂', '9']];
                     const [bin, dec] = list[randInt(0, list.length - 1)];
-                    return { grade: 'Åk 6 • Gamma (Binära talsystemet)', story: 'En gammal fältdator visar ettor och nollor.', q: `Vilket naturligt tal motsvarar det binära talet ${bin}?`, options: makeMultOptions(Number(dec), 1, 2), answer: dec, hint: 'Positionernas värde är 8, 4, 2, 1.' };
+                    return { grade: 'Åk 6 • Binära talsystemet', story: 'En gammal fältdator visar ettor och nollor.', q: `Vilket naturligt tal motsvarar det binära talet ${bin}?`, options: makeMultOptions(Number(dec), 1, 2), answer: dec, hint: 'Positionernas värde är 8, 4, 2, 1.' };
                 },
                 () => {
                     const bars = randInt(1, 3), dots = randInt(1, 4), val = bars * 5 + dots;
-                    return { grade: 'Åk 6 • Gamma (Mayafolkets talsystem)', story: `En stentavla visar ${bars} streck och ${dots} prickar.`, q: 'Vilket tal visar symbolerna i mayafolkets talsystem?', options: makeMultOptions(val, 1, 5), answer: String(val), hint: 'Varje streck = 5 och varje prick = 1.' };
+                    return { grade: 'Åk 6 • Mayafolkets talsystem', story: `En stentavla visar ${bars} streck och ${dots} prickar.`, q: 'Vilket tal visar symbolerna i mayafolkets talsystem?', options: makeMultOptions(val, 1, 5), answer: String(val), hint: 'Varje streck = 5 och varje prick = 1.' };
                 },
                 () => {
                     const l = randInt(2, 5) + 0.5, p = [10, 12, 14, 16][randInt(0, 3)], tot = l * p;
-                    return { grade: 'Åk 6 • Gamma (Multiplikation med decimaltal)', story: `Du köper ${fmtDec(l, 1)} liter lampolja för ${p} kr/l.`, q: 'Hur mycket kostar lampoljan?', options: makeUniqueOptions(`${tot} kr`, [`${tot + p / 2} kr`, `${tot - p / 2} kr`, `${Math.floor(l) * p} kr`]), answer: `${tot} kr`, hint: `Räkna hela litrar + halva litern.` };
+                    return { grade: 'Åk 6 • Multiplikation med decimaltal', story: `Du köper ${fmtDec(l, 1)} liter lampolja för ${p} kr/l.`, q: 'Hur mycket kostar lampoljan?', options: makeUniqueOptions(`${tot} kr`, [`${tot + p / 2} kr`, `${tot - p / 2} kr`, `${Math.floor(l) * p} kr`]), answer: `${tot} kr`, hint: `Räkna hela litrar + halva litern.` };
                 },
                 () => {
                     const bits = randInt(5, 12), tot = bits * 0.5;
-                    return { grade: 'Åk 6 • Gamma (Division med decimaltal)', story: `Ett ${fmtDec(tot, 1)} m långt rep delas i 0,5 m-bitar.`, q: 'Hur många repbitar blir det?', options: makeUniqueOptions(`${bits} bitar`, [`${bits - 1} bitar`, `${bits + 1} bitar`, `${fmtDec(tot, 1)} bitar`]), answer: `${bits} bitar`, hint: 'Att dela med 0,5 är samma som att multiplicera med 2.' };
+                    return { grade: 'Åk 6 • Division med decimaltal', story: `Ett ${fmtDec(tot, 1)} m långt rep delas i 0,5 m-bitar.`, q: 'Hur många repbitar blir det?', options: makeUniqueOptions(`${bits} bitar`, [`${bits - 1} bitar`, `${bits + 1} bitar`, `${fmtDec(tot, 1)} bitar`]), answer: `${bits} bitar`, hint: 'Att dela med 0,5 är samma som att multiplicera med 2.' };
                 }
             ],
-            // Gamma: Proportionalitet, skala II, längd (G AB 44, 63–68)
+            // Proportionalitet, skala II, längd
             river_bridge: [
                 () => {
                     const perMin = randInt(40, 85), dist = perMin * 4, ans = perMin * 10;
-                    return { grade: 'Åk 6 • Gamma (Proportionalitet)', story: `Du ror ${dist} m på 4 minuter med jämn fart.`, q: 'Hur långt hinner du på 10 minuter?', options: makeUniqueOptions(`${ans} m`, [`${ans - perMin * 2} m`, `${ans + perMin * 2} m`, `${dist * 2} m`]), answer: `${ans} m`, hint: `På 1 minut ror du ${perMin} m.` };
+                    return { grade: 'Åk 6 • Proportionalitet', story: `Du ror ${dist} m på 4 minuter med jämn fart.`, q: 'Hur långt hinner du på 10 minuter?', options: makeUniqueOptions(`${ans} m`, [`${ans - perMin * 2} m`, `${ans + perMin * 2} m`, `${dist * 2} m`]), answer: `${ans} m`, hint: `På 1 minut ror du ${perMin} m.` };
                 },
                 () => {
                     const speed = randInt(4, 9), hrs = randInt(2, 4) + 0.5, dist = speed * hrs;
-                    return { grade: 'Åk 6 • Gamma (Hastighet, sträcka, tid)', story: `Flotten färdas i ${speed} km/h.`, q: `Hur långt kommer den på ${fmtDec(hrs, 1)} timmar?`, options: makeUniqueOptions(`${fmtDec(dist, 1)} km`, [`${speed * Math.floor(hrs)} km`, `${fmtDec(dist + speed, 1)} km`, `${fmtDec(dist - speed / 2, 1)} km`]), answer: `${fmtDec(dist, 1)} km`, hint: 'Sträcka = hastighet · tid.' };
+                    return { grade: 'Åk 6 • Hastighet, sträcka, tid', story: `Flotten färdas i ${speed} km/h.`, q: `Hur långt kommer den på ${fmtDec(hrs, 1)} timmar?`, options: makeUniqueOptions(`${fmtDec(dist, 1)} km`, [`${speed * Math.floor(hrs)} km`, `${fmtDec(dist + speed, 1)} km`, `${fmtDec(dist - speed / 2, 1)} km`]), answer: `${fmtDec(dist, 1)} km`, hint: 'Sträcka = hastighet · tid.' };
                 },
                 () => {
                     const m = randInt(25, 95), km = fmtDec(m / 1000, 3);
-                    return { grade: 'Åk 6 • Gamma (Längdenheter)', story: `En klätterlina är ${km} km lång.`, q: `Hur många meter är ${km} km?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${fmtDec(m / 10, 1)} m`, `${m * 100} m`]), answer: `${m} m`, hint: 'Multiplicera km med 1 000.' };
+                    return { grade: 'Åk 6 • Längdenheter', story: `En klätterlina är ${km} km lång.`, q: `Hur många meter är ${km} km?`, options: makeUniqueOptions(`${m} m`, [`${m * 10} m`, `${fmtDec(m / 10, 1)} m`, `${m * 100} m`]), answer: `${m} m`, hint: 'Multiplicera km med 1 000.' };
                 },
                 () => {
                     const k = randInt(2, 8) * 10, num = k * 60;
-                    return { grade: 'Åk 6 • Gamma (Division med nollor)', story: `${num} liter vatten rinner förbi på 60 sekunder.`, q: `Vad är ${num} / 60?`, options: makeUniqueOptions(`${k} liter/s`, [`${k / 10} liter/s`, `${k * 10} liter/s`, `${k + 20} liter/s`]), answer: `${k} liter/s`, hint: 'Stryk en nolla i båda talen.' };
+                    return { grade: 'Åk 6 • Division med nollor', story: `${num} liter vatten rinner förbi på 60 sekunder.`, q: `Vad är ${num} / 60?`, options: makeUniqueOptions(`${k} liter/s`, [`${k / 10} liter/s`, `${k * 10} liter/s`, `${k + 20} liter/s`]), answer: `${k} liter/s`, hint: 'Stryk en nolla i båda talen.' };
                 },
                 () => {
                     const scale = [20000, 50000, 100000][randInt(0, 2)], cm = randInt(2, 6), km = (cm * scale) / 100000;
-                    return { grade: 'Åk 6 • Gamma (Skala II)', story: `En stig är ${cm} cm på en karta i skala 1:${scale.toLocaleString('sv-SE')}.`, q: 'Hur lång är stigen i verkligheten (i km)?', options: makeUniqueOptions(`${fmtDec(km, 1)} km`, [`${fmtDec(km * 10, 1)} km`, `${fmtDec(km / 2, 2)} km`, `${fmtDec(km + 1, 1)} km`]), answer: `${fmtDec(km, 1)} km`, hint: '100 000 cm = 1 km.' };
+                    return { grade: 'Åk 6 • Skala II', story: `En stig är ${cm} cm på en karta i skala 1:${scale.toLocaleString('sv-SE')}.`, q: 'Hur lång är stigen i verkligheten (i km)?', options: makeUniqueOptions(`${fmtDec(km, 1)} km`, [`${fmtDec(km * 10, 1)} km`, `${fmtDec(km / 2, 2)} km`, `${fmtDec(km + 1, 1)} km`]), answer: `${fmtDec(km, 1)} km`, hint: '100 000 cm = 1 km.' };
                 }
             ],
-            // Gamma: Vinkelsumma, symmetri, spegling (G AB 58–62)
+            // Vinkelsumma, symmetri, spegling
             sundial: [
                 () => {
                     const v1 = randInt(35, 75), v2 = randInt(35, 75), v3 = 180 - v1 - v2;
-                    return { grade: 'Åk 6 • Gamma (Vinkelsumman i en triangel)', story: `Två vinklar i triangeln är ${v1}° och ${v2}°.`, q: 'Hur stor är den tredje vinkeln?', options: makeUniqueOptions(`${v3}°`, [`${v3 + 10}°`, `${Math.max(5, v3 - 10)}°`, `${180 - v1}°`]), answer: `${v3}°`, hint: 'Vinkelsumman i en triangel är alltid 180°.' };
+                    return { grade: 'Åk 6 • Vinkelsumman i en triangel', story: `Två vinklar i triangeln är ${v1}° och ${v2}°.`, q: 'Hur stor är den tredje vinkeln?', options: makeUniqueOptions(`${v3}°`, [`${v3 + 10}°`, `${Math.max(5, v3 - 10)}°`, `${180 - v1}°`]), answer: `${v3}°`, hint: 'Vinkelsumman i en triangel är alltid 180°.' };
                 },
                 () => {
                     const shapes = [['kvadrat', 4], ['liksidig triangel', 3], ['regelbunden femhörning', 5], ['regelbunden sexhörning', 6]];
                     const [name, s] = shapes[randInt(0, shapes.length - 1)];
-                    return { grade: 'Åk 6 • Gamma (Symmetri)', story: `På porten finns en ${name}.`, q: `Hur många symmetrilinjer har en ${name}?`, options: makeUniqueOptions(String(s), ['3', '4', '5', '6', '12']), answer: String(s), hint: 'En regelbunden månghörning har lika många symmetrilinjer som hörn.' };
+                    return { grade: 'Åk 6 • Symmetri', story: `På porten finns en ${name}.`, q: `Hur många symmetrilinjer har en ${name}?`, options: makeUniqueOptions(String(s), ['3', '4', '5', '6', '12']), answer: String(s), hint: 'En regelbunden månghörning har lika många symmetrilinjer som hörn.' };
                 },
                 () => {
                     const top = randInt(2, 8) * 10, base = (180 - top) / 2;
-                    return { grade: 'Åk 6 • Gamma (Likbent triangel)', story: `Toppvinkeln i en likbent triangel är ${top}°.`, q: 'Hur stor är var och en av basvinklarna?', options: makeUniqueOptions(`${base}°`, [`${180 - top}°`, `${base + 10}°`, `${Math.max(10, base - 10)}°`]), answer: `${base}°`, hint: `(180° - ${top}°) / 2.` };
+                    return { grade: 'Åk 6 • Likbent triangel', story: `Toppvinkeln i en likbent triangel är ${top}°.`, q: 'Hur stor är var och en av basvinklarna?', options: makeUniqueOptions(`${base}°`, [`${180 - top}°`, `${base + 10}°`, `${Math.max(10, base - 10)}°`]), answer: `${base}°`, hint: `(180° - ${top}°) / 2.` };
                 },
                 () => {
                     const x = randInt(2, 7), y = randInt(2, 7);
-                    return { grade: 'Åk 6 • Gamma (Spegling)', story: `Punkten (${x}, ${y}) speglas i y-axeln.`, q: 'Vilka koordinater får den speglade punkten?', options: shuffleArray([`(-${x}, ${y})`, `(${x}, -${y})`, `(-${x}, -${y})`, `(${y}, ${x})`]), answer: `(-${x}, ${y})`, hint: 'Vid spegling i y-axeln byter x-värdet tecken.' };
+                    return { grade: 'Åk 6 • Spegling', story: `Punkten (${x}, ${y}) speglas i y-axeln.`, q: 'Vilka koordinater får den speglade punkten?', options: shuffleArray([`(-${x}, ${y})`, `(${x}, -${y})`, `(-${x}, -${y})`, `(${y}, ${x})`]), answer: `(-${x}, ${y})`, hint: 'Vid spegling i y-axeln byter x-värdet tecken.' };
                 },
                 () => {
                     const n = [4, 6, 8, 10, 12][randInt(0, 4)], ang = 360 / n;
-                    return { grade: 'Åk 6 • Gamma (Cirkelns vinklar)', story: `En cirkel delas i ${n} lika stora sektorer.`, q: 'Hur stor är vinkeln i varje sektor?', options: makeUniqueOptions(`${ang}°`, [`${ang + 15}°`, `${Math.max(10, ang - 15)}°`, `${180 / n}°`]), answer: `${ang}°`, hint: `360° / ${n} = ${ang}°.` };
+                    return { grade: 'Åk 6 • Cirkelns vinklar', story: `En cirkel delas i ${n} lika stora sektorer.`, q: 'Hur stor är vinkeln i varje sektor?', options: makeUniqueOptions(`${ang}°`, [`${ang + 15}°`, `${Math.max(10, ang - 15)}°`, `${180 / n}°`]), answer: `${ang}°`, hint: `360° / ${n} = ${ang}°.` };
                 }
             ],
-            // Gamma: Uttryck, prioritering, mönster (G AB 46–51)
+            // Uttryck, prioritering, mönster
             hall_tablet: [
                 () => {
                     const a = randInt(2, 9), b = randInt(2, 5), c = randInt(3, 8), d = randInt(1, 5);
                     const ans = a + b * c - d;
-                    return { grade: 'Åk 6 • Gamma (Numeriska uttryck)', story: 'Räkna ut koden i rätt ordning!', q: `Beräkna: ${a} + ${b} · ${c} - ${d}`, options: makeMultOptions(ans, 2, 4), answer: String(ans), hint: 'Multiplikation före addition och subtraktion.' };
+                    return { grade: 'Åk 6 • Numeriska uttryck', story: 'Räkna ut koden i rätt ordning!', q: `Beräkna: ${a} + ${b} · ${c} - ${d}`, options: makeMultOptions(ans, 2, 4), answer: String(ans), hint: 'Multiplikation före addition och subtraktion.' };
                 },
                 () => {
                     const a = randInt(2, 6), b = randInt(1, 9), x = randInt(2, 8), ans = a * x + b;
-                    return { grade: 'Åk 6 • Gamma (Värdet av uttryck)', story: `Inskriptionen lyder: ${a}x + ${b}.`, q: `Vad blir värdet om x = ${x}?`, options: makeMultOptions(ans, a, x), answer: String(ans), hint: `${a} · ${x} + ${b}.` };
+                    return { grade: 'Åk 6 • Värdet av uttryck', story: `Inskriptionen lyder: ${a}x + ${b}.`, q: `Vad blir värdet om x = ${x}?`, options: makeMultOptions(ans, a, x), answer: String(ans), hint: `${a} · ${x} + ${b}.` };
                 },
                 () => {
                     const n = randInt(2, 6), k = randInt(2, 8);
-                    return { grade: 'Åk 6 • Gamma (Algebraiska uttryck)', story: `${n} block väger y kg styck, plus en vikt på ${k} kg.`, q: 'Vilket uttryck beskriver totala vikten?', options: shuffleArray([`${n}y + ${k}`, `${n + k}y`, `y + ${n + k}`, `${n}(y + ${k})`]), answer: `${n}y + ${k}`, hint: `${n} stycken y-block plus ${k}.` };
+                    return { grade: 'Åk 6 • Algebraiska uttryck', story: `${n} block väger y kg styck, plus en vikt på ${k} kg.`, q: 'Vilket uttryck beskriver totala vikten?', options: shuffleArray([`${n}y + ${k}`, `${n + k}y`, `y + ${n + k}`, `${n}(y + ${k})`]), answer: `${n}y + ${k}`, hint: `${n} stycken y-block plus ${k}.` };
                 },
                 () => {
                     const a = randInt(2, 6), b = randInt(6, 12), c = randInt(2, 5), d = randInt(1, 6);
                     const ans = a * (b - c) + d;
-                    return { grade: 'Åk 6 • Gamma (Parenteser)', story: 'Beräkna koden till innerdörren.', q: `Vad är ${a} · (${b} - ${c}) + ${d}?`, options: makeMultOptions(ans, a, d), answer: String(ans), hint: 'Räkna parentesen först.' };
+                    return { grade: 'Åk 6 • Parenteser', story: 'Beräkna koden till innerdörren.', q: `Vad är ${a} · (${b} - ${c}) + ${d}?`, options: makeMultOptions(ans, a, d), answer: String(ans), hint: 'Räkna parentesen först.' };
                 },
                 () => {
                     const step = randInt(2, 5);
-                    return { grade: 'Åk 6 • Gamma (Mönster)', story: `En talföljd ökar med ${step} varje steg och startar på ${step + 1}.`, q: 'Vilken formel beskriver figur n?', options: shuffleArray([`${step}n + 1`, `${step + 1}n`, `${step}n + ${step + 1}`, `n + ${step}`]), answer: `${step}n + 1`, hint: 'Testa att sätta in n = 1 i formeln.' };
+                    return { grade: 'Åk 6 • Mönster', story: `En talföljd ökar med ${step} varje steg och startar på ${step + 1}.`, q: 'Vilken formel beskriver figur n?', options: shuffleArray([`${step}n + 1`, `${step + 1}n`, `${step}n + ${step + 1}`, `n + ${step}`]), answer: `${step}n + 1`, hint: 'Testa att sätta in n = 1 i formeln.' };
                 }
             ],
-            // Gamma: Kombinatorik, sannolikhet & medelvärde (G AB 38, 45)
+            // Kombinatorik, sannolikhet & medelvärde
             telescope: [
                 () => {
                     const d = [3, 4, 5][randInt(0, 2)], ans = d * d * d;
-                    return { grade: 'Åk 6 • Gamma (Kombinatorik)', story: `Ett kodlås har 3 hjul med ${d} siffror på varje.`, q: 'Hur många olika koder kan bildas?', options: makeUniqueOptions(String(ans), [String(d * 3), String(d * d), String(ans + d)]), answer: String(ans), hint: `${d} · ${d} · ${d}.` };
+                    return { grade: 'Åk 6 • Kombinatorik', story: `Ett kodlås har 3 hjul med ${d} siffror på varje.`, q: 'Hur många olika koder kan bildas?', options: makeUniqueOptions(String(ans), [String(d * 3), String(d * d), String(ans + d)]), answer: String(ans), hint: `${d} · ${d} · ${d}.` };
                 },
                 () => {
                     const items = [3, 4][randInt(0, 1)], ans = items === 3 ? 6 : 24;
-                    return { grade: 'Åk 6 • Gamma (Kombinatorik)', story: `Du ska ställa ${items} olika kristaller i rad.`, q: 'På hur många sätt kan du ordna dem?', options: makeUniqueOptions(`${ans} sätt`, [`${items} sätt`, `${items * items} sätt`, `${ans + 2} sätt`]), answer: `${ans} sätt`, hint: items === 3 ? '3 · 2 · 1 = 6.' : '4 · 3 · 2 · 1 = 24.' };
+                    return { grade: 'Åk 6 • Kombinatorik', story: `Du ska ställa ${items} olika kristaller i rad.`, q: 'På hur många sätt kan du ordna dem?', options: makeUniqueOptions(`${ans} sätt`, [`${items} sätt`, `${items * items} sätt`, `${ans + 2} sätt`]), answer: `${ans} sätt`, hint: items === 3 ? '3 · 2 · 1 = 6.' : '4 · 3 · 2 · 1 = 24.' };
                 },
                 () => {
                     const g = randInt(2, 6), tot = 10, pct = g * 10;
-                    return { grade: 'Åk 6 • Gamma (Sannolikhet)', story: `I en urna ligger ${g} guldkulor av totalt ${tot} kulor.`, q: 'Hur stor är sannolikheten att dra en guldkula (%)?', options: makeUniqueOptions(`${pct} %`, [`${g} %`, `${pct + 10} %`, `${100 - pct} %`]), answer: `${pct} %`, hint: `${g}/${tot} = ${pct} %.` };
+                    return { grade: 'Åk 6 • Sannolikhet', story: `I en urna ligger ${g} guldkulor av totalt ${tot} kulor.`, q: 'Hur stor är sannolikheten att dra en guldkula (%)?', options: makeUniqueOptions(`${pct} %`, [`${g} %`, `${pct + 10} %`, `${100 - pct} %`]), answer: `${pct} %`, hint: `${g}/${tot} = ${pct} %.` };
                 },
                 () => {
                     const mid = randInt(10, 20), target = mid * 4;
                     const a = mid - 3, b = mid - 1, c = mid + 1, ans = target - (a + b + c);
-                    return { grade: 'Åk 6 • Gamma (Medelvärde baklänges)', story: `Medelvärdet av 4 tal är ${mid}. Tre av dem är ${a}, ${b}, ${c}.`, q: 'Vad är det fjärde talet?', options: makeMultOptions(ans, 1, 2), answer: String(ans), hint: `Summan måste vara 4 · ${mid} = ${target}.` };
+                    return { grade: 'Åk 6 • Medelvärde baklänges', story: `Medelvärdet av 4 tal är ${mid}. Tre av dem är ${a}, ${b}, ${c}.`, q: 'Vad är det fjärde talet?', options: makeMultOptions(ans, 1, 2), answer: String(ans), hint: `Summan måste vara 4 · ${mid} = ${target}.` };
                 },
                 () => {
-                    return { grade: 'Åk 6 • Gamma (Sannolikhet i bråkform)', story: 'Du kastar en vanlig sexsidig tärning.', q: 'Vad är sannolikheten att få 5 eller 6?', options: shuffleArray(['1/3', '1/6', '2/3', '1/2']), answer: '1/3', hint: '2 av 6 = 2/6 = 1/3.' };
+                    return { grade: 'Åk 6 • Sannolikhet i bråkform', story: 'Du kastar en vanlig sexsidig tärning.', q: 'Vad är sannolikheten att få 5 eller 6?', options: shuffleArray(['1/3', '1/6', '2/3', '1/2']), answer: '1/3', hint: '2 av 6 = 2/6 = 1/3.' };
                 }
             ],
-            // Gamma: Ekvationer & volym (G AB 52–54, 73)
+            // Ekvationer & volym
             scale_altar: [
                 () => {
                     const a = randInt(2, 5), x = randInt(3, 12), b = randInt(2, 9), rhs = a * x + b;
-                    return { grade: 'Åk 6 • Gamma (Ekvationer I)', story: 'Vågen balanserar exakt.', q: `Lös ekvationen: ${a}x + ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 2}`, `x = ${Math.max(1, x - 2)}`, `x = ${x + a}`]), answer: `x = ${x}`, hint: `Ta bort ${b} från båda sidor först.` };
+                    return { grade: 'Åk 6 • Ekvationer I', story: 'Vågen balanserar exakt.', q: `Lös ekvationen: ${a}x + ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 2}`, `x = ${Math.max(1, x - 2)}`, `x = ${x + a}`]), answer: `x = ${x}`, hint: `Ta bort ${b} från båda sidor först.` };
                 },
                 () => {
                     const a = randInt(2, 4), x = randInt(4, 10), b = randInt(2, 7), rhs = a * x - b;
-                    return { grade: 'Åk 6 • Gamma (Ekvationer II)', story: 'Lös balansekvationen.', q: `Lös ekvationen: ${a}x - ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 1}`, `x = ${Math.max(1, x - 1)}`, `x = ${x + 3}`]), answer: `x = ${x}`, hint: `Addera ${b} till båda sidor först.` };
+                    return { grade: 'Åk 6 • Ekvationer II', story: 'Lös balansekvationen.', q: `Lös ekvationen: ${a}x - ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 1}`, `x = ${Math.max(1, x - 1)}`, `x = ${x + 3}`]), answer: `x = ${x}`, hint: `Addera ${b} till båda sidor först.` };
                 },
                 () => {
                     const l = randInt(3, 7), w = randInt(2, 5), h = randInt(2, 5), v = l * w * h;
-                    return { grade: 'Åk 6 • Gamma (Rätblockets volym)', story: `En kista har måtten ${l} dm · ${w} dm · ${h} dm.`, q: 'Hur stor är volymen i dm³?', options: makeUniqueOptions(`${v} dm³`, [`${l + w + h} dm³`, `${v + l} dm³`, `${l * w} dm³`]), answer: `${v} dm³`, hint: 'Volym = längd · bredd · höjd.' };
+                    return { grade: 'Åk 6 • Rätblockets volym', story: `En kista har måtten ${l} dm · ${w} dm · ${h} dm.`, q: 'Hur stor är volymen i dm³?', options: makeUniqueOptions(`${v} dm³`, [`${l + w + h} dm³`, `${v + l} dm³`, `${l * w} dm³`]), answer: `${v} dm³`, hint: 'Volym = längd · bredd · höjd.' };
                 },
                 () => {
                     const s = randInt(2, 5), v = s * s * s;
-                    return { grade: 'Åk 6 • Gamma (Kubens volym)', story: `En guldkub har sidan ${s} cm.`, q: 'Vad är kubens volym?', options: makeUniqueOptions(`${v} cm³`, [`${s * s} cm³`, `${s * 6} cm³`, `${v + s} cm³`]), answer: `${v} cm³`, hint: `${s} · ${s} · ${s}.` };
+                    return { grade: 'Åk 6 • Kubens volym', story: `En guldkub har sidan ${s} cm.`, q: 'Vad är kubens volym?', options: makeUniqueOptions(`${v} cm³`, [`${s * s} cm³`, `${s * 6} cm³`, `${v + s} cm³`]), answer: `${v} cm³`, hint: `${s} · ${s} · ${s}.` };
                 },
                 () => {
                     const d = [2, 3, 4, 5][randInt(0, 3)], q = randInt(3, 8), b = randInt(1, 6), x = d * q;
-                    return { grade: 'Åk 6 • Gamma (Ekvationer III)', story: 'Lös vågens sista ekvation.', q: `Lös ekvationen: x / ${d} + ${b} = ${q + b}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${q}`, `x = ${x + d}`, `x = ${Math.max(2, x - d)}`]), answer: `x = ${x}`, hint: `x / ${d} = ${q}.` };
+                    return { grade: 'Åk 6 • Ekvationer III', story: 'Lös vågens sista ekvation.', q: `Lös ekvationen: x / ${d} + ${b} = ${q + b}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${q}`, `x = ${x + d}`, `x = ${Math.max(2, x - d)}`]), answer: `x = ${x}`, hint: `x / ${d} = ${q}.` };
                 }
             ],
-            // Gamma: Bråk & procent (G AB 25–40)
+            // Bråk & procent
             crypt_sarcophagus: [
                 () => {
                     const p = [10, 20, 25, 50][randInt(0, 3)], base = randInt(2, 8) * 100, ans = (p * base) / 100;
-                    return { grade: 'Åk 6 • Gamma (Procent)', story: `En kista har ${base} guldmynt. ${p} % är antika.`, q: 'Hur många mynt är antika?', options: makeUniqueOptions(`${ans} mynt`, [`${ans + 10} mynt`, `${Math.max(10, ans - 10)} mynt`, `${p} mynt`]), answer: `${ans} mynt`, hint: `10 % av ${base} är ${base / 10}.` };
+                    return { grade: 'Åk 6 • Procent', story: `En kista har ${base} guldmynt. ${p} % är antika.`, q: 'Hur många mynt är antika?', options: makeUniqueOptions(`${ans} mynt`, [`${ans + 10} mynt`, `${Math.max(10, ans - 10)} mynt`, `${p} mynt`]), answer: `${ans} mynt`, hint: `10 % av ${base} är ${base / 10}.` };
                 },
                 () => {
                     const list = [['1/3 + 1/6', '1/2'], ['1/4 + 1/4', '1/2'], ['1/2 + 1/4', '3/4'], ['1/3 + 1/3', '2/3']];
                     const [expr, ans] = list[randInt(0, list.length - 1)];
-                    return { grade: 'Åk 6 • Gamma (Addition av bråk)', story: 'Två skattkartor visar hur stor del av skatten som finns här.', q: `Beräkna ${expr} (enklaste bråkform).`, options: shuffleArray(['1/2', '3/4', '2/3', '1/3']), answer: ans, hint: 'Gör bråken liknämniga först.' };
+                    return { grade: 'Åk 6 • Addition av bråk', story: 'Två skattkartor visar hur stor del av skatten som finns här.', q: `Beräkna ${expr} (enklaste bråkform).`, options: shuffleArray(['1/2', '3/4', '2/3', '1/3']), answer: ans, hint: 'Gör bråken liknämniga först.' };
                 },
                 () => {
                     const pairs = [[10, 40, '25 %'], [5, 25, '20 %'], [15, 30, '50 %'], [3, 30, '10 %']];
                     const [part, tot, ans] = pairs[randInt(0, pairs.length - 1)];
-                    return { grade: 'Åk 6 • Gamma (Hur stor andel?)', story: `Av ${tot} ädelstenar är ${part} smaragder.`, q: 'Hur många procent är smaragder?', options: shuffleArray(['10 %', '20 %', '25 %', '50 %']), answer: ans, hint: `Skriv ${part}/${tot} som bråk och omvandla till procent.` };
+                    return { grade: 'Åk 6 • Hur stor andel?', story: `Av ${tot} ädelstenar är ${part} smaragder.`, q: 'Hur många procent är smaragder?', options: shuffleArray(['10 %', '20 %', '25 %', '50 %']), answer: ans, hint: `Skriv ${part}/${tot} som bråk och omvandla till procent.` };
                 },
                 () => {
                     const list = [['0,15', '15 % och 3/20'], ['0,25', '25 % och 1/4'], ['0,4', '40 % och 2/5'], ['0,75', '75 % och 3/4']];
                     const [dec, ans] = list[randInt(0, list.length - 1)];
-                    return { grade: 'Åk 6 • Gamma (Bråk, decimal & procent)', story: `En hieroglyf visar andelen ${dec}.`, q: `Skriv ${dec} i procent och enklaste bråkform.`, options: shuffleArray(list.map(x => x[1])), answer: ans, hint: 'Multiplicera decimaltalet med 100 för att få procent.' };
+                    return { grade: 'Åk 6 • Bråk, decimal & procent', story: `En hieroglyf visar andelen ${dec}.`, q: `Skriv ${dec} i procent och enklaste bråkform.`, options: shuffleArray(list.map(x => x[1])), answer: ans, hint: 'Multiplicera decimaltalet med 100 för att få procent.' };
                 },
                 () => {
                     const d = [4, 5][randInt(0, 1)], n = randInt(2, d - 1), mult = randInt(4, 9), tot = d * mult, ans = n * mult;
-                    return { grade: 'Åk 6 • Gamma (Del av antal)', story: `${n}/${d} av kryptans ${tot} facklor brinner.`, q: 'Hur många facklor brinner?', options: makeUniqueOptions(`${ans} facklor`, [`${mult} facklor`, `${ans + mult} facklor`, `${Math.max(2, ans - mult)} facklor`]), answer: `${ans} facklor`, hint: `1/${d} av ${tot} är ${mult}.` };
+                    return { grade: 'Åk 6 • Del av antal', story: `${n}/${d} av kryptans ${tot} facklor brinner.`, q: 'Hur många facklor brinner?', options: makeUniqueOptions(`${ans} facklor`, [`${mult} facklor`, `${ans + mult} facklor`, `${Math.max(2, ans - mult)} facklor`]), answer: `${ans} facklor`, hint: `1/${d} av ${tot} är ${mult}.` };
                 }
             ],
-            // Gamma: Blandade slutgåtor
+            // Blandade slutgåtor
             sphinx_pedestal: [
                 () => {
                     const a = randInt(3, 5), x = randInt(4, 10), b = randInt(2, 8), rhs = a * x - b;
-                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: 'Sfinxen talar med djup stämma.', q: `Lös ekvationen: ${a}x - ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 1}`, `x = ${x - 1}`, `x = ${x + 2}`]), answer: `x = ${x}`, hint: `${a}x = ${rhs + b}.` };
+                    return { grade: 'Åk 6 • Sfinxens gåta', story: 'Sfinxen talar med djup stämma.', q: `Lös ekvationen: ${a}x - ${b} = ${rhs}`, options: makeUniqueOptions(`x = ${x}`, [`x = ${x + 1}`, `x = ${x - 1}`, `x = ${x + 2}`]), answer: `x = ${x}`, hint: `${a}x = ${rhs + b}.` };
                 },
                 () => {
                     const price = randInt(2, 6) * 100, pct = [20, 25, 30][randInt(0, 2)], ans = price - (price * pct) / 100;
-                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: `Priset på en amulett sänks med ${pct} % från ${price} kr.`, q: 'Vad blir det nya priset?', options: makeUniqueOptions(`${ans} kr`, [`${(price * pct) / 100} kr`, `${price - pct} kr`, `${ans + 20} kr`]), answer: `${ans} kr`, hint: `Räkna först ut ${pct} % av ${price} kr.` };
+                    return { grade: 'Åk 6 • Sfinxens gåta', story: `Priset på en amulett sänks med ${pct} % från ${price} kr.`, q: 'Vad blir det nya priset?', options: makeUniqueOptions(`${ans} kr`, [`${(price * pct) / 100} kr`, `${price - pct} kr`, `${ans + 20} kr`]), answer: `${ans} kr`, hint: `Räkna först ut ${pct} % av ${price} kr.` };
                 },
                 () => {
                     const a = randInt(12, 24), d = randInt(2, 4), q = d * randInt(2, 5), m = randInt(2, 4), ans = a - q / d + m * 2;
-                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: 'Räkna ut uttrycket i rätt ordning.', q: `Beräkna: ${a} - ${q} / ${d} + ${m} · 2`, options: makeMultOptions(ans, 2, 4), answer: String(ans), hint: 'Division och multiplikation före addition och subtraktion.' };
+                    return { grade: 'Åk 6 • Sfinxens gåta', story: 'Räkna ut uttrycket i rätt ordning.', q: `Beräkna: ${a} - ${q} / ${d} + ${m} · 2`, options: makeMultOptions(ans, 2, 4), answer: String(ans), hint: 'Division och multiplikation före addition och subtraktion.' };
                 },
                 () => {
                     const l = randInt(3, 6), w = randInt(2, 5), h = 10, vol = l * w * h;
-                    return { grade: 'Åk 6 • Gamma (Sfinxens sista gåta)', story: `En låda har måtten ${l} cm · ${w} cm · ${h} cm.`, q: 'Hur många milliliter (ml) rymmer den?', options: makeUniqueOptions(`${vol} ml`, [`${vol / 10} ml`, `${vol * 10} ml`, `${l + w + h} ml`]), answer: `${vol} ml`, hint: '1 cm³ = 1 ml.' };
+                    return { grade: 'Åk 6 • Sfinxens sista gåta', story: `En låda har måtten ${l} cm · ${w} cm · ${h} cm.`, q: 'Hur många milliliter (ml) rymmer den?', options: makeUniqueOptions(`${vol} ml`, [`${vol / 10} ml`, `${vol * 10} ml`, `${l + w + h} ml`]), answer: `${vol} ml`, hint: '1 cm³ = 1 ml.' };
                 },
                 () => {
                     const s1 = randInt(5, 10), s2 = randInt(3, 7), area = s1 * s2, p = 2 * (s1 + s2);
-                    return { grade: 'Åk 6 • Gamma (Sfinxens gåta)', story: `En rektangel har arean ${area} cm² och omkretsen ${p} cm.`, q: 'Vilka är rektangelns sidor?', options: shuffleArray([`${s1} cm och ${s2} cm`, `${s1 + 1} cm och ${s2} cm`, `${s1} cm och ${s2 + 1} cm`, `${s1 + 2} cm och ${Math.max(2, s2 - 1)} cm`]), answer: `${s1} cm och ${s2} cm`, hint: `Testa vilka sidor som ger produkten ${area} och omkretsen ${p}.` };
+                    return { grade: 'Åk 6 • Sfinxens gåta', story: `En rektangel har arean ${area} cm² och omkretsen ${p} cm.`, q: 'Vilka är rektangelns sidor?', options: shuffleArray([`${s1} cm och ${s2} cm`, `${s1 + 1} cm och ${s2} cm`, `${s1} cm och ${s2 + 1} cm`, `${s1 + 2} cm och ${Math.max(2, s2 - 1)} cm`]), answer: `${s1} cm och ${s2} cm`, hint: `Testa vilka sidor som ger produkten ${area} och omkretsen ${p}.` };
                 }
             ]
         }
@@ -1840,7 +1839,7 @@ function buildPart1Tasks(gradeChoice) {
             const gens = shuffleArray(generators[pickedGrade][stId]);
             tasks[stId] = gens.slice(0, 5).map(fn => fn());
         } else {
-            // Blandad 4–6: plocka slumpade uppgifter från alla tre nivåer (Alfa, Beta, Gamma)
+            // Blandad 4–6: plocka slumpade uppgifter från alla tre årskurser
             const allGens = shuffleArray([
                 ...generators[4][stId],
                 ...generators[5][stId],
